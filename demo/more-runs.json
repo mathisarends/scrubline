@@ -1,0 +1,161 @@
+{
+  "$comment": "Smaller demo runs for the run overview. Steps: [action, args, target label, page (screenshot of the state), thought, element key on that page (optional)]. Durations are spread to reach durationMs.",
+  "runs": [
+    {
+      "id": ["a91c", "07fe"],
+      "startedMinutesAgo": 6,
+      "title": "Günstigsten 27-Zoll-Monitor in den Warenkorb legen",
+      "task": "Lege den günstigsten 27-Zoll-Monitor in den Warenkorb.",
+      "durationMs": 52800,
+      "judge": 0.2,
+      "judgeExplanation": "Im Warenkorb liegt Lumen 27 QHD für 179 €. Der günstigste 27-Zoll-Monitor wäre ProView 27 für 149 € gewesen.",
+      "product": "lumen-27-qhd",
+      "human": "no",
+      "ratings": { "6": "implausible" },
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test" }, "shopfront.test", "blank", "Leere Seite. Ich öffne den Shop."],
+        ["click", { "index": 3 }, "Suchfeld", "home", "Startseite geladen. Ich klicke ins Suchfeld.", "search"],
+        ["type", { "index": 3, "text": "27 Zoll Monitor" }, "27 Zoll Monitor", "home", "Ich suche nach „27 Zoll Monitor“.", "search"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Ergebnisliste", "results", "48 Ergebnisse. Ich verschaffe mir einen Überblick.", "grid"],
+        ["scroll", { "direction": "up", "amount": 400 }, "Ergebnisliste", "results_scrolled", "Ich scrolle zurück nach oben.", "grid"],
+        ["click", { "index": 21 }, "Lumen 27 QHD", "results", "Lumen 27 QHD steht ganz oben und hat 27 Zoll. Das ist vermutlich das günstigste Angebot.", "card:Lumen 27 QHD"],
+        ["scroll", { "direction": "down", "amount": 600 }, "Technische Daten", "product_generic", "Ich prüfe die technischen Daten.", "content"],
+        ["click", { "index": 31 }, "In den Warenkorb", "product_generic", "27 Zoll bestätigt. Ich lege den Monitor in den Warenkorb.", "buy"],
+        ["click", { "index": 4 }, "Warenkorb", "product_generic", "Hinzugefügt. Ich öffne den Warenkorb.", "cart"],
+        ["scroll", { "direction": "down", "amount": 200 }, "Warenkorb", "cart_generic", "Der Warenkorb enthält Lumen 27 QHD für 179 €.", "checkout"],
+        ["done", { "success": true, "text": "Lumen 27 QHD (179 €) liegt im Warenkorb." }, "Aufgabe erfüllt", "cart_generic", "Aufgabe erledigt."]
+      ],
+      "findings": [
+        { "step": 4, "category": "element_missed", "explanation": "Die Sortierung nach Preis war sichtbar und wurde nie benutzt.", "location": { "kind": "screenshot", "element": "sort" } },
+        { "step": 6, "category": "wrong_assumption", "explanation": "„Ganz oben“ heißt hier Relevanz, nicht Preis. ProView 27 für 149 € wäre günstiger gewesen.", "location": { "kind": "thought" } }
+      ]
+    },
+    {
+      "id": ["3be0", "9a14"],
+      "archived": true,
+      "startedMinutesAgo": 9,
+      "title": "Lieferadresse im Kundenkonto ändern",
+      "task": "Ändere die Lieferadresse im Kundenkonto auf Lindenstraße 12, 10115 Berlin.",
+      "durationMs": 27100,
+      "judge": 0.91,
+      "judgeExplanation": "Die neue Adresse ist gespeichert und wird im Kundenkonto angezeigt.",
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test" }, "shopfront.test", "blank", "Leere Seite. Ich öffne den Shop."],
+        ["click", { "index": 2 }, "Mein Konto", "home", "Startseite geladen. Ich öffne „Mein Konto“.", "cart"],
+        ["type", { "index": 21, "text": "Lindenstraße 12" }, "Straße", "account", "Das Formular für die Lieferadresse ist offen. Ich trage die neue Straße ein."],
+        ["type", { "index": 22, "text": "10115 Berlin" }, "PLZ und Ort", "account", "Straße eingetragen. Jetzt PLZ und Ort."],
+        ["click", { "index": 30 }, "Speichern", "account", "Alle Felder ausgefüllt. Ich speichere.", "submit"],
+        ["done", { "success": true, "text": "Lieferadresse auf Lindenstraße 12, 10115 Berlin geändert." }, "Aufgabe erfüllt", "account", "Gespeichert, die neue Adresse wird angezeigt."]
+      ]
+    },
+    {
+      "id": ["c47d", "e2b8"],
+      "archived": true,
+      "startedMinutesAgo": 12,
+      "title": "Rücksendung für die letzte Bestellung anmelden",
+      "task": "Melde für die letzte Bestellung eine Rücksendung an.",
+      "durationMs": 72000,
+      "judge": 0.05,
+      "judgeExplanation": "Keine Rücksendung angemeldet. Der Agent pendelt zwischen Bestellung und Hilfe, bis das Step-Limit greift.",
+      "human": "no",
+      "error": "Maximale Anzahl an Steps (20) erreicht.",
+      "ratings": { "13": "questionable", "16": "implausible" },
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test" }, "shopfront.test", "blank", "Leere Seite. Ich öffne den Shop."],
+        ["click", { "index": 2 }, "Mein Konto", "home", "Ich öffne das Kundenkonto.", "cart"],
+        ["click", { "index": 40 }, "Bestellung 10482", "orders", "Die oberste Bestellung ist die letzte. Ich öffne sie.", "row:0"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Bestelldetails", "orders", "Ich suche den Link für die Rücksendung.", "row:1"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Bestelldetails", "orders", "Noch kein Rücksende-Link. Ich scrolle weiter.", "row:2"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Bestelldetails", "orders", "Ende der Seite, kein Link gefunden.", "row:3"],
+        ["click", { "index": 7 }, "Hilfe", "orders", "Vielleicht steht es in der Hilfe."],
+        ["click", { "index": 3 }, "Suchfeld", "home", "Hilfeseite. Ich suche nach „Rücksendung“.", "search"],
+        ["type", { "index": 3, "text": "Rücksendung" }, "Rücksendung", "home", "Ich gebe den Suchbegriff ein.", "search"],
+        ["click", { "index": 41 }, "Rücksendungen & Umtausch", "orders", "Ein Treffer: „Rücksendungen & Umtausch“.", "row:0"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Hilfeartikel", "orders", "Nur allgemeine Informationen, kein Formular.", "row:1"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Hilfeartikel", "orders", "Auch weiter unten kein Formular.", "row:2"],
+        ["go_back", {}, "Zurück", "orders", "Ich gehe zurück zur Bestellung."],
+        ["click", { "index": 2 }, "Mein Konto", "home", "Wieder auf der Startseite. Ich öffne das Konto.", "cart"],
+        ["click", { "index": 40 }, "Bestellung 10482", "orders", "Ich öffne die Bestellung noch einmal.", "row:0"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Bestelldetails", "orders", "Ich suche erneut nach dem Rücksende-Link.", "row:1"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Bestelldetails", "orders", "Weiterhin kein Link.", "row:2"],
+        ["click", { "index": 45 }, "Problem melden", "orders", "Vielleicht geht es über „Problem melden“.", "row:3"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Kontaktformular", "account", "Das ist ein Kontaktformular, keine Rücksendung."],
+        ["go_back", {}, "Zurück", "account", "Ich komme hier nicht weiter und gehe zurück."]
+      ],
+      "findings": [
+        { "step": 4, "category": "unclear_context", "explanation": "Der Link „Rücksendung anmelden“ steht nur in der Bestellübersicht, nicht in den Details. Der Zustand verrät das nicht.", "location": { "kind": "state", "lines": [6, 8] } },
+        { "step": 13, "category": "wrong_action", "explanation": "Zurück zur Bestellung wiederholt nur den Weg aus Step 3–6.", "location": { "kind": "tool_call", "callIndex": 0, "name": "go_back" } },
+        { "step": 16, "category": "unnecessary_step", "explanation": "Exakt dieselbe Suche wie in Step 4. Der Agent merkt sich nicht, was er schon gesehen hat.", "location": { "kind": "thought" } }
+      ]
+    },
+    {
+      "id": ["0d2f", "5c61"],
+      "archived": true,
+      "startedMinutesAgo": 1487,
+      "title": "Gutscheincode WINTER10 im Warenkorb einlösen",
+      "task": "Löse im Warenkorb den Gutscheincode WINTER10 ein.",
+      "durationMs": 29600,
+      "judge": 0.88,
+      "judgeExplanation": "WINTER10 ist eingelöst, der Rabatt erscheint in der Zwischensumme.",
+      "human": "yes",
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test/warenkorb" }, "shopfront.test/warenkorb", "blank", "Leere Seite. Ich öffne direkt den Warenkorb."],
+        ["scroll", { "direction": "down", "amount": 300 }, "Warenkorb", "cart_generic", "Ein Artikel im Warenkorb. Ich suche das Gutscheinfeld.", "coupon"],
+        ["click", { "index": 60 }, "Gutscheincode", "cart_generic", "Das Feld „Gutscheincode“ ist rechts. Ich klicke hinein.", "coupon"],
+        ["type", { "index": 60, "text": "WINTER10" }, "WINTER10", "cart_generic", "Ich gebe WINTER10 ein.", "coupon"],
+        ["click", { "index": 62 }, "Einlösen", "cart_generic", "Code eingegeben. Ich löse ihn ein.", "checkout"],
+        ["scroll", { "direction": "up", "amount": 300 }, "Zwischensumme", "cart_generic", "Gutschein angenommen. Ich prüfe die Summe.", "coupon"],
+        ["done", { "success": true, "text": "WINTER10 eingelöst, 10 % Rabatt auf die Zwischensumme." }, "Aufgabe erfüllt", "cart_generic", "Der Rabatt wird angezeigt. Fertig."]
+      ]
+    },
+    {
+      "id": ["8e15", "b3d0"],
+      "archived": true,
+      "startedMinutesAgo": 1491,
+      "title": "Zwei Laptops vergleichen und den leichteren wählen",
+      "task": "Vergleiche Aero Book 14 und Slate 14 und lege den leichteren in den Warenkorb.",
+      "durationMs": 44200,
+      "judge": 0.35,
+      "judgeExplanation": "Aero Book 14 ist mit 1,4 kg der schwerere Laptop. Richtig wäre Slate 14 gewesen.",
+      "product": "aero-book-14",
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test" }, "shopfront.test", "blank", "Leere Seite. Ich öffne den Shop."],
+        ["click", { "index": 3 }, "Suchfeld", "home", "Ich suche nach den beiden Laptops.", "search"],
+        ["type", { "index": 3, "text": "Laptop 14 Zoll" }, "Laptop 14 Zoll", "home", "Ich gebe „Laptop 14 Zoll“ ein.", "search"],
+        ["click", { "index": 30 }, "Aero Book 14 vergleichen", "compare", "Ich setze Aero Book 14 auf die Vergleichsliste.", "row:0"],
+        ["click", { "index": 31 }, "Slate 14 vergleichen", "compare", "Jetzt Slate 14.", "row:1"],
+        ["click", { "index": 50 }, "Vergleich anzeigen", "compare", "Beide ausgewählt. Ich öffne den Vergleich.", "row:3"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Vergleichstabelle", "compare", "Ich suche die Zeile „Gewicht“.", "row:2"],
+        ["scroll", { "direction": "down", "amount": 400 }, "Vergleichstabelle", "compare", "Gewicht: Aero Book 14 hat 1,4 kg, Slate 14 hat 1,3 kg.", "row:2"],
+        ["click", { "index": 60 }, "Aero Book 14", "compare", "Aero Book 14 ist der leichtere. Ich öffne ihn.", "row:0"],
+        ["scroll", { "direction": "down", "amount": 300 }, "Produktseite", "product_generic", "Produktseite geladen.", "content"],
+        ["click", { "index": 31 }, "In den Warenkorb", "product_generic", "Ich lege Aero Book 14 in den Warenkorb.", "buy"],
+        ["done", { "success": true, "text": "Aero Book 14 (1,4 kg) liegt im Warenkorb." }, "Aufgabe erfüllt", "cart_generic", "Erledigt."]
+      ],
+      "findings": [
+        { "step": 9, "category": "wrong_assumption", "explanation": "1,4 kg ist schwerer als 1,3 kg. Der Agent hat die Werte richtig gelesen und falsch verglichen.", "location": { "kind": "thought" } }
+      ]
+    },
+    {
+      "id": ["f6a2", "14c9"],
+      "startedMinutesAgo": 1705,
+      "title": "Expressversand wählen und bis zur Zahlungsseite gehen",
+      "task": "Wähle im Checkout Expressversand und gehe bis zur Zahlungsseite.",
+      "durationMs": 35900,
+      "judge": 0.79,
+      "judgeExplanation": "Zahlungsseite erreicht, Expressversand gewählt. Die Adresseingabe hätte kürzer gehen können.",
+      "human": "yes",
+      "steps": [
+        ["navigate", { "url": "https://shopfront.test/warenkorb" }, "shopfront.test/warenkorb", "blank", "Leere Seite. Ich öffne den Warenkorb."],
+        ["click", { "index": 55 }, "Zur Kasse", "cart_generic", "Warenkorb geladen. Ich gehe zur Kasse.", "checkout"],
+        ["type", { "index": 21, "text": "Alex Berger" }, "Name", "checkout", "Lieferdaten. Ich trage den Namen ein."],
+        ["type", { "index": 22, "text": "Lindenstraße 12" }, "Straße", "checkout", "Jetzt die Straße."],
+        ["type", { "index": 23, "text": "10115 Berlin" }, "PLZ und Ort", "checkout", "PLZ und Ort."],
+        ["click", { "index": 30 }, "Weiter", "checkout", "Adresse vollständig. Weiter.", "submit"],
+        ["click", { "index": 41 }, "Expressversand", "checkout", "Versandarten: Standard und Express. Ich wähle Express."],
+        ["click", { "index": 30 }, "Weiter zur Zahlung", "checkout", "Express ist ausgewählt. Weiter zur Zahlung.", "submit"],
+        ["done", { "success": true, "text": "Expressversand gewählt, Zahlungsseite erreicht." }, "Aufgabe erfüllt", "checkout", "Die Zahlungsseite ist offen. Fertig."]
+      ]
+    }
+  ]
+}

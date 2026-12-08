@@ -1,0 +1,131 @@
+import { Archive, Check, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, SquarePlay } from "lucide-react";
+import type { ReactNode } from "react";
+import { useHealth, useProjects } from "../api";
+import { useSidebarCollapsed, useTheme } from "../preferences";
+import { Link, navigate, useLocation } from "../router";
+import { Logo, usePopover } from "../ui";
+
+export const projectPath = (project: string) => `/projects/${encodeURIComponent(project)}`;
+
+export function AppShell({ project, breadcrumb, actions, children }: { project: string; breadcrumb: ReactNode; actions?: ReactNode; children: ReactNode }) {
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  useTheme();
+
+  return (
+    <div className={`shell${collapsed ? " shell--collapsed" : ""}`}>
+      <Sidebar project={project} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      <div className="shell__main">
+        <header className="topbar">
+          <nav className="breadcrumb" aria-label="Pfad">
+            {breadcrumb}
+          </nav>
+          {actions && <div className="topbar__actions">{actions}</div>}
+        </header>
+        <main className="shell__content">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed: boolean; onToggle: () => void }) {
+  const { pathname } = useLocation();
+  const base = projectPath(project);
+  const section = pathname.startsWith(`${base}/archiv`) ? "archive" : pathname.startsWith(`${base}/einstellungen`) ? "settings" : "runs";
+
+  return (
+    <aside className="sidebar" aria-label="Navigation">
+      <div className="sidebar__brand">
+        <Logo />
+        <span className="sidebar__label">scrubline</span>
+      </div>
+
+      <ProjectSwitcher project={project} />
+
+      <nav className="sidebar__nav">
+        <Link to={base} className="nav-item" aria-current={section === "runs" ? "page" : undefined} title="Runs">
+          <SquarePlay aria-hidden />
+          <span className="sidebar__label">Runs</span>
+        </Link>
+        <Link to={`${base}/archiv`} className="nav-item" aria-current={section === "archive" ? "page" : undefined} title="Archiv">
+          <Archive aria-hidden />
+          <span className="sidebar__label">Archiv</span>
+        </Link>
+      </nav>
+
+      <div className="sidebar__footer">
+        <Link to={`${base}/einstellungen`} className="nav-item" aria-current={section === "settings" ? "page" : undefined} title="Einstellungen">
+          <SlidersHorizontal aria-hidden />
+          <span className="sidebar__label">Einstellungen</span>
+        </Link>
+        <HealthIndicator />
+        <button type="button" className="nav-item sidebar__collapse" onClick={onToggle} title={collapsed ? "Ausklappen" : "Einklappen"}>
+          {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+          <span className="sidebar__label">{collapsed ? "Ausklappen" : "Einklappen"}</span>
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function ProjectSwitcher({ project }: { project: string }) {
+  const projects = useProjects();
+  const popover = usePopover();
+
+  return (
+    <div className="popover-anchor project-switcher" ref={popover.ref}>
+      <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} title={`Projekt: ${project}`}>
+        <span className="project-card__avatar" aria-hidden>
+          {project.charAt(0).toUpperCase()}
+        </span>
+        <span className="project-card__text sidebar__label">
+          <span className="project-card__caption">Projekt</span>
+          <span className="project-card__name truncate">{project}</span>
+        </span>
+        <ChevronsUpDown className="project-card__chevron sidebar__label" aria-hidden />
+      </button>
+      {popover.open && (
+        <div className="popover popover--left project-menu" role="menu">
+          <p className="popover__heading">Projekte</p>
+          <div className="menu">
+            {projects.isLoading && <span className="muted">Lädt …</span>}
+            {projects.error && <span className="muted">Projekte nicht erreichbar.</span>}
+            {projects.data?.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={p.name === project}
+                onClick={() => {
+                  popover.setOpen(false);
+                  navigate(projectPath(p.name));
+                }}
+              >
+                <span className="project-card__avatar project-card__avatar--sm" aria-hidden>
+                  {p.name.charAt(0).toUpperCase()}
+                </span>
+                <span className="truncate">{p.name}</span>
+                {p.name === project && <Check className="menu__check" aria-hidden />}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HealthIndicator() {
+  const health = useHealth();
+  const ok = health.data?.ok === true;
+  const version = health.data?.version?.split(".").slice(0, 2).join(".");
+  const backend = health.data?.backend ?? "Phoenix";
+  const text = health.isLoading ? `${backend} · prüfe …` : ok ? `${backend}${version ? ` ${version}` : ""} · verbunden` : `${backend} · nicht erreichbar`;
+  const title = ok ? text : (health.data?.error ?? health.error?.message ?? text);
+
+  return (
+    <div className="health" data-state={health.isLoading ? "pending" : ok ? "ok" : "down"} title={title} role="status">
+      <span className="health__dot" aria-hidden />
+      <span className="sidebar__label truncate">{text}</span>
+    </div>
+  );
+}

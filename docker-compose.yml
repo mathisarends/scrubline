@@ -1,0 +1,18 @@
+# Local Phoenix for development and the demo run.
+name: scrubline # compose project name (containers, volume), independent of the folder name
+# The secrets below are for local use only; never reuse them in a deployment.
+services:
+  phoenix:
+    image: arizephoenix/phoenix:version-22.1.0 # pinned: the adapter is tested against this version
+    ports:
+      - "6006:6006" # UI, REST API and OTLP over HTTP (/v1/traces)
+      - "4317:4317" # OTLP over gRPC
+    environment:
+      PHOENIX_SECRET: dev-secret-change-me-0123456789abcdef
+      PHOENIX_ADMIN_SECRET: dev-admin-secret-change-me-0123456789
+      PHOENIX_WORKING_DIR: /data
+    volumes:
+      - phoenix-data:/data
+
+volumes:
+  phoenix-data:

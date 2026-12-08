@@ -1,0 +1,155 @@
+{
+  "name": "browser_agent.run",
+  "id": ["7f3a", "c21e"],
+  "archived": true,
+  "startedMinutesAgo": 4,
+  "title": "Günstigsten 27-Zoll-Monitor in den Warenkorb legen",
+  "task": "Lege den günstigsten 27-Zoll-Monitor in den Warenkorb.",
+  "scenario": "shop-guenstigstes-produkt",
+  "persona": "Preisbewusst, kauft zum ersten Mal in diesem Shop ein.",
+  "expected": "ProView 27 (149 €) liegt im Warenkorb.",
+  "model": "claude-sonnet-5-5",
+  "systemPrompt": "Du bist ein Browser-Agent. Du steuerst einen echten Webbrowser, um die Aufgabe des Nutzers zu erledigen.\n\nIn jedem Schritt bekommst du:\n- die aktuelle URL, die offenen Tabs und die Scroll-Position\n- eine Liste interaktiver Elemente, jeweils mit einem numerischen [Index]\n- einen Screenshot des sichtbaren Bereichs\n\nRegeln:\n1. Beschreibe in einem Satz, was du siehst und was du als Nächstes tust.\n2. Interagiere nur über den [Index] eines Elements. Rate keine Indizes.\n3. Prüfe Preise, Größen und andere Bedingungen auf der Seite selbst, bevor du dich festlegst.\n4. Nutze Sortierung und Filter der Seite, statt lange Listen durchzuscrollen.\n5. Höchstens 3 Aktionen pro Schritt. Höre nach einer Aktion auf, die die Seite verändert.\n6. Rufe `done` auf, wenn die Aufgabe erledigt oder unmöglich ist, mit success=true/false und einer kurzen Zusammenfassung.\n\nVerfügbare Aktionen: navigate(url), click(index), type(index, text), scroll(direction, amount), done(success, text).",
+  "steps": [
+    {
+      "page": "blank",
+      "url": "about:blank",
+      "scroll": "-",
+      "elements": [],
+      "moreElements": 0,
+      "llmMs": 2600,
+      "tokens": { "prompt": 1900, "completion": 95 },
+      "thought": "Leere Seite. Ich öffne den Shop, um nach Monitoren zu suchen.",
+      "actions": [
+        { "name": "navigate", "args": { "url": "https://shopfront.test" }, "ms": 1800, "label": "shopfront.test", "result": "Seite geladen: https://shopfront.test" }
+      ]
+    },
+    {
+      "page": "home",
+      "url": "https://shopfront.test",
+      "scroll": "0 px darüber, 1.420 px darunter",
+      "elements": ["[1]<a>shopfront</a>", "[2]<a>Monitore</a>", "[3]<input type=\"search\" placeholder=\"Suchen …\" />", "[4]<button>Warenkorb</button>", "[5]<a>Angebote</a>", "[6]<a>Neuheiten</a>", "[7]<a>Zubehör</a>"],
+      "moreElements": 17,
+      "llmMs": 3100,
+      "tokens": { "prompt": 2650, "completion": 140 },
+      "thought": "Die Startseite ist geladen. Ich suche direkt nach 27-Zoll-Monitoren.",
+      "actions": [
+        { "name": "click", "args": { "index": 3 }, "ms": 600, "target": "search", "label": "Suchfeld", "result": "Suchfeld fokussiert." },
+        { "name": "type", "args": { "index": 3, "text": "27 Zoll Monitor" }, "ms": 1200, "target": "search", "label": "27 Zoll Monitor", "result": "Eingegeben und Enter gedrückt. 48 Ergebnisse." }
+      ]
+    },
+    {
+      "page": "results",
+      "url": "https://shopfront.test/suche?q=27+zoll+monitor",
+      "scroll": "0 px darüber, 3.880 px darunter",
+      "elements": ["[3]<input type=\"search\" value=\"27 Zoll Monitor\" />", "[14]<select>Sortierung: Relevanz</select>", "[21]<a>Lumen 27 QHD - 179 €</a>", "[22]<a>Studio 27 4K - 289 €</a>", "[23]<a>View 24 - 129 €</a>", "[24]<a>ProView 27 - 149 €</a>", "[25]<a>Nova 27 - 189 €</a>"],
+      "moreElements": 41,
+      "llmMs": 2700,
+      "tokens": { "prompt": 3020, "completion": 120 },
+      "thought": "48 Ergebnisse, unsortiert. Ich scrolle, um Preise und Filter zu überblicken.",
+      "actions": [
+        { "name": "scroll", "args": { "direction": "down", "amount": 400 }, "ms": 800, "target": "grid", "label": "Ergebnisliste", "result": "400 px nach unten gescrollt." }
+      ]
+    },
+    {
+      "page": "results_scrolled",
+      "url": "https://shopfront.test/suche?q=27+zoll+monitor",
+      "scroll": "400 px darüber, 3.480 px darunter",
+      "elements": ["[14]<select>Sortierung: Relevanz</select>", "[21]<a>Lumen 27 QHD - 179 €</a>", "[22]<a>Studio 27 4K - 289 €</a>", "[23]<a>View 24 - 129 €</a>", "[24]<a>ProView 27 - 149 €</a>", "[25]<a>Nova 27 - 189 €</a>", "[26]<a>Arc 27 Curved - 219 €</a>"],
+      "moreElements": 30,
+      "llmMs": 4600,
+      "tokens": { "prompt": 3412, "completion": 186 },
+      "thought": "Die Liste ist nach Relevanz sortiert. Oben gibt es eine Sortierung – ich sortiere nach Preis aufsteigend, dann steht der günstigste Monitor vorne.",
+      "actions": [
+        { "name": "click", "args": { "index": 14 }, "ms": 700, "target": "sort", "label": "Preis aufsteigend", "result": "Sortierung: Preis aufsteigend." }
+      ]
+    },
+    {
+      "page": "results_sorted",
+      "url": "https://shopfront.test/suche?q=27+zoll+monitor&sort=preis",
+      "scroll": "0 px darüber, 3.880 px darunter",
+      "elements": ["[14]<select>Sortierung: Preis aufsteigend</select>", "[21]<a>View 24 - 129 €</a>", "[22]<a>ProView 27 - 149 €</a>", "[23]<a>Lumen 27 QHD - 179 €</a>", "[24]<a>Nova 27 - 189 €</a>", "[25]<a>Arc 27 Curved - 219 €</a>", "[26]<a>Studio 27 4K - 289 €</a>"],
+      "moreElements": 30,
+      "llmMs": 2900,
+      "tokens": { "prompt": 3890, "completion": 150 },
+      "thought": "Sortiert. View 24 ist am günstigsten, hat aber nur 24 Zoll. Der günstigste 27-Zoll-Monitor ist ProView 27 für 149 €. Ich öffne ihn.",
+      "actions": [
+        { "name": "click", "args": { "index": 22 }, "ms": 1900, "target": "card:ProView 27", "label": "ProView 27", "result": "Produktseite ProView 27 geöffnet." }
+      ]
+    },
+    {
+      "page": "product",
+      "url": "https://shopfront.test/p/proview-27",
+      "scroll": "0 px darüber, 2.100 px darunter",
+      "elements": ["[3]<input type=\"search\" value=\"27 Zoll Monitor\" />", "[4]<button>Warenkorb</button>", "[31]<button>In den Warenkorb</button>", "[36]<a>Beschreibung</a>", "[38]<a>Technische Daten</a>", "[39]<a>Bewertungen (124)</a>"],
+      "moreElements": 16,
+      "llmMs": 7900,
+      "tokens": { "prompt": 4502, "completion": 312 },
+      "thought": "Produktseite ProView 27, 149 €. Ich prüfe in den technischen Daten, ob es wirklich 27 Zoll sind, und scrolle dorthin.",
+      "actions": [
+        { "name": "scroll", "args": { "direction": "down", "amount": 600 }, "ms": 700, "target": "content", "label": "Technische Daten", "result": "600 px nach unten gescrollt." }
+      ]
+    },
+    {
+      "page": "product_specs",
+      "url": "https://shopfront.test/p/proview-27",
+      "scroll": "600 px darüber, 1.500 px darunter",
+      "elements": ["[4]<button>Warenkorb</button>", "[31]<button>In den Warenkorb</button>", "[38]<a>Technische Daten</a>", "[39]<a>Bewertungen (124)</a>"],
+      "moreElements": 12,
+      "llmMs": 3700,
+      "tokens": { "prompt": 4600, "completion": 160 },
+      "thought": "Technische Daten: Bildschirmdiagonale 27 Zoll (68,6 cm). Das passt. Ich lege den Monitor in den Warenkorb.",
+      "actions": [
+        { "name": "click", "args": { "index": 31 }, "ms": 1200, "target": "buy", "label": "In den Warenkorb", "result": "Zum Warenkorb hinzugefügt." }
+      ]
+    },
+    {
+      "page": "cart",
+      "url": "https://shopfront.test/warenkorb",
+      "scroll": "0 px darüber, 0 px darunter",
+      "elements": ["[4]<button>Warenkorb (1)</button>", "[50]<a>ProView 27</a>", "[51]<input type=\"number\" value=\"1\" />", "[52]<button>Entfernen</button>", "[55]<button>Zur Kasse</button>"],
+      "moreElements": 8,
+      "llmMs": 3500,
+      "tokens": { "prompt": 4900, "completion": 90 },
+      "thought": "Der Warenkorb enthält ProView 27 für 149 €. Aufgabe erfüllt.",
+      "actions": [
+        { "name": "done", "args": { "success": true, "text": "ProView 27 (149 €) liegt im Warenkorb." }, "ms": 100, "label": "Aufgabe erfüllt", "result": "Aufgabe als erledigt markiert." }
+      ]
+    }
+  ],
+  "review": {
+    "judge": {
+      "name": "task_success",
+      "label": "pass",
+      "score": 0.82,
+      "explanation": "Der richtige Monitor liegt im Warenkorb. Abzug für zwei unnötige Schritte (Scrollen in Step 3 und Step 6)."
+    },
+    "ratings": { "1": "plausible", "2": "plausible", "3": "questionable", "4": "plausible", "5": "plausible", "6": "questionable" },
+    "findings": [
+      {
+        "step": 3,
+        "category": "element_missed",
+        "explanation": "Die Sortierung ist hier schon sichtbar. Der Agent hätte direkt sortieren können.",
+        "location": { "kind": "screenshot", "element": "sort" }
+      },
+      {
+        "step": 3,
+        "category": "unnecessary_step",
+        "explanation": "Scrollen bringt nichts, die Sortierung steht oben.",
+        "location": { "kind": "thought" }
+      },
+      {
+        "step": 4,
+        "category": "unclear_context",
+        "explanation": "Die Produktlinks nennen keine Bildschirmgröße. Der Agent muss raten oder jedes Produkt öffnen.",
+        "location": { "kind": "state", "lines": [6, 11] }
+      },
+      {
+        "step": 6,
+        "category": "wrong_action",
+        "explanation": "Ein Klick auf „Technische Daten“ (Index 38) wäre direkter gewesen als Scrollen.",
+        "location": { "kind": "tool_call", "callIndex": 0, "name": "scroll", "param": "amount" }
+      }
+    ]
+  }
+}
