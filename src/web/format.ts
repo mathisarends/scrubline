@@ -3,7 +3,7 @@ import type { Locale } from "./preferences";
 /**
  * Number and time formatting for the active UI language: "40.4 s" / "40,4 s",
  * "0:12.8" / "0:12,8", "3,412" / "3.412". The language is set once per render
- * of the app root (see i18n.tsx), which remounts the tree when it changes.
+ * of the app root, which re-renders the current page when it changes.
  */
 
 const TAGS: Record<Locale, string> = { en: "en-US", de: "de-DE" };

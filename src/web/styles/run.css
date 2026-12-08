@@ -95,7 +95,7 @@
  * One column on narrow screens (player, step, trace), two from 900px of page
  * width (trace | player over step), three from 1360px (trace | player | step).
  * Container queries, so collapsing the sidebar counts too. Side panels take
- * --trace-width / --step-width once the viewer dragged them (RunPage.tsx keeps
+ * --trace-width / --step-width once the viewer dragged them (RunPage.ts keeps
  * its caps in sync with the ones here).
  */
 .run-grid {

@@ -12,6 +12,28 @@ body,
   height: 100%;
 }
 
+scrub-app {
+  display: block;
+}
+
+/* Preserve the layout of the shared styles across the component boundaries. */
+scrub-app-shell,
+scrub-finding-form,
+scrub-player,
+scrub-resize-handle,
+scrub-run-list-page,
+scrub-run-page,
+scrub-run-review,
+scrub-run-view,
+scrub-screenshot,
+scrub-settings-page,
+scrub-state-block,
+scrub-step-review,
+scrub-system-prompt,
+scrub-tooltip {
+  display: contents;
+}
+
 body {
   margin: 0;
   background-color: var(--bg-app);
@@ -838,7 +860,7 @@ svg.lucide {
   backdrop-filter: blur(12px);
 }
 
-/* --- Tooltip (see tooltip.tsx) ----------------------------------------------- */
+/* --- Tooltip ----------------------------------------------------------------- */
 .tooltip {
   position: fixed;
   z-index: calc(var(--z-overlay) + 10);
