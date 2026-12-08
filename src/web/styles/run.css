@@ -246,7 +246,7 @@ button.trace__row:hover {
 
 .trace__row.is-selected {
   border-left-color: var(--accent);
-  background: var(--bg-selected);
+  background: var(--bg-active);
 }
 
 .trace__row--head {
@@ -266,6 +266,12 @@ button.trace__row:hover {
   font-weight: var(--weight-medium);
 }
 
+/* Actions sit one step quieter than their step. */
+.trace__name--tool strong {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+
 .trace__name--step {
   padding-left: var(--space-3);
 }
@@ -275,7 +281,7 @@ button.trace__row:hover {
 }
 
 .trace__caption {
-  color: var(--text-secondary);
+  color: var(--text-muted);
 }
 
 .trace__axis,
@@ -1134,7 +1140,7 @@ button.trace__row:hover {
 }
 
 .ctx-msg__head strong {
-  font-weight: var(--weight-semibold);
+  font-weight: var(--weight-medium);
 }
 
 /* Screenshot */

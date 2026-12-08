@@ -32,6 +32,12 @@ p {
   margin: 0;
 }
 
+/* Never the browser's 700: emphasis stays within the type scale's weights. */
+strong,
+b {
+  font-weight: var(--weight-semibold);
+}
+
 button,
 input,
 textarea,
