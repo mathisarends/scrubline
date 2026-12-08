@@ -58,7 +58,7 @@ export function stepScreenshot(step: Step): string | undefined {
   return undefined;
 }
 
-/** "click" + "Preis aufsteigend", or a short form of the arguments when the span has no label. */
+/** Combines the action name with its target label or a short form of its arguments. */
 export function actionCaption(action: Action): string {
   if (action.targetLabel) return action.targetLabel;
   const args = action.arguments;

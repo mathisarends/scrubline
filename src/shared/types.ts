@@ -42,7 +42,7 @@ export interface Action {
   name: string;
   arguments: unknown;
   target?: ActionTarget;
-  /** Human-readable element the action acted on, e.g. "Preis aufsteigend". */
+  /** Human-readable label of the action target, e.g. "Online verfügbar". */
   targetLabel?: string;
   /** Tool output as reported by the tool span, if there is one. */
   result?: string;

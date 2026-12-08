@@ -18,7 +18,7 @@ export const SCRUBLINE_ATTRIBUTES = {
   /** Tool span: where the action acted, relative to the viewport (0–1). */
   targetX: "scrubline.target.x",
   targetY: "scrubline.target.y",
-  /** Tool span: human-readable element, e.g. "Preis aufsteigend". */
+  /** Tool span: human-readable element, e.g. "Online verfügbar". */
   targetLabel: "scrubline.target.label",
 } as const;
 

@@ -102,7 +102,7 @@ export function truncate(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-/** "https://shopfront.test/p/x" → "shopfront.test/p/x" */
+/** "https://example.test/catalog" → "example.test/catalog" */
 export function stripScheme(url: string): string {
   return url.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
 }

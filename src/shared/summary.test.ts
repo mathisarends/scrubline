@@ -29,7 +29,7 @@ const run: Run = {
   startTime: "2026-12-07T10:00:00.000Z",
   endTime: "2026-12-07T10:00:10.000Z",
   status: "OK",
-  input: "Lege den Monitor in den Warenkorb.\nMehr Kontext",
+  input: "Merke den Mondatlas.\nMehr Kontext",
   metadata: {},
 };
 
@@ -110,7 +110,7 @@ describe("summarizeRun", () => {
       },
     });
 
-    expect(summary.title).toBe("Lege den Monitor in den Warenkorb.");
+    expect(summary.title).toBe("Merke den Mondatlas.");
     expect(summary.outcome).toBe("wrong");
     expect(summary.durationMs).toBe(10_000);
     expect(summary.findingCount).toBe(2);

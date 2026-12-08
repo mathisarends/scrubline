@@ -87,7 +87,6 @@ interface MoreRunsFile {
     durationMs: number;
     judge: number;
     judgeExplanation: string;
-    product?: string;
     human?: string;
     error?: string;
     ratings?: Record<string, string>;
@@ -144,48 +143,58 @@ interface PageState {
 }
 
 /** What the agent's DOM extraction reports on the pages only the smaller runs visit. */
+const LIBRARY_URL = "https://morgenstern-bibliothek.test";
+const DISPLAY_SETTINGS: PageState = {
+  url: `${LIBRARY_URL}/einstellungen`,
+  scroll: "0 px darüber, 0 px darunter",
+  elements: ['[19]<button>Standard</button>', '[20]<button>Groß</button>', '[30]<button>Speichern</button>'],
+  moreElements: 7,
+};
 const EXTRA_PAGES: Record<string, PageState> = {
-  product_generic: {
-    url: "https://shopfront.test/p/produkt",
-    scroll: "0 px darüber, 2.100 px darunter",
-    elements: ['[3]<input type="search" />', "[4]<button>Warenkorb</button>", "[31]<button>In den Warenkorb</button>", "[36]<a>Beschreibung</a>", "[38]<a>Technische Daten</a>", "[39]<a>Bewertungen</a>"],
-    moreElements: 14,
-  },
-  cart_generic: {
-    url: "https://shopfront.test/warenkorb",
-    scroll: "0 px darüber, 0 px darunter",
-    elements: ["[4]<button>Warenkorb (1)</button>", "[50]<a>Artikel</a>", '[51]<input type="number" value="1" />', "[52]<button>Entfernen</button>", '[60]<input placeholder="Gutscheincode" />', "[62]<button>Einlösen</button>", "[55]<button>Zur Kasse</button>"],
-    moreElements: 6,
-  },
-  account: {
-    url: "https://shopfront.test/konto/adresse",
-    scroll: "0 px darüber, 640 px darunter",
-    elements: ["[2]<a>Mein Konto</a>", "[4]<button>Warenkorb</button>", '[20]<input value="Alex Berger" />', '[21]<input placeholder="Straße und Hausnummer" />', '[22]<input placeholder="PLZ und Ort" />', "[30]<button>Speichern</button>"],
-    moreElements: 9,
-  },
-  checkout: {
-    url: "https://shopfront.test/kasse",
-    scroll: "0 px darüber, 900 px darunter",
-    elements: ['[21]<input placeholder="Name" />', '[22]<input placeholder="Straße und Hausnummer" />', '[23]<input placeholder="PLZ und Ort" />', '[40]<input type="radio" checked />Standardversand', '[41]<input type="radio" />Expressversand', "[30]<button>Weiter</button>"],
+  entry_english: {
+    url: `${LIBRARY_URL}/titel/the-moon-by-night`,
+    scroll: "0 px darüber, 460 px darunter",
+    elements: ["[4]<a>Merkliste</a>", "[31]<button>Auf die Merkliste</button>", "[36]<a>Über den Titel</a>", "[38]<a>Titeldaten</a>", "[39]<a>Online lesen</a>"],
     moreElements: 7,
   },
-  orders: {
-    url: "https://shopfront.test/konto/bestellungen",
-    scroll: "0 px darüber, 1.200 px darunter",
-    elements: ["[7]<a>Hilfe</a>", "[40]<a>Bestellung 10482</a>", "[41]<a>Bestellung 10377</a>", "[42]<a>Bestellung 10211</a>", "[45]<button>Problem melden</button>"],
-    moreElements: 11,
+  reading_list_english: {
+    url: `${LIBRARY_URL}/merkliste`,
+    scroll: "0 px darüber, 0 px darunter",
+    elements: ["[4]<a>Merkliste (1)</a>", "[50]<a>The Moon by Night</a>", "[52]<button>Von der Merkliste entfernen</button>"],
+    moreElements: 4,
   },
-  compare: {
-    url: "https://shopfront.test/vergleich",
-    scroll: "0 px darüber, 1.600 px darunter",
-    elements: ["[30]<button>Aero Book 14 vergleichen</button>", "[31]<button>Slate 14 vergleichen</button>", "[50]<button>Vergleich anzeigen</button>", "[60]<a>Aero Book 14</a>", "[61]<a>Slate 14</a>"],
-    moreElements: 18,
+  settings: DISPLAY_SETTINGS,
+  settings_large: DISPLAY_SETTINGS,
+  settings_saved: DISPLAY_SETTINGS,
+  rooms: {
+    url: `${LIBRARY_URL}/lernraeume`,
+    scroll: "0 px darüber, 240 px darunter",
+    elements: ["[40]<a>Lesesaal</a>", "[41]<a>Gruppenraum</a>", "[42]<a>Hinweise zur Vergabe</a>"],
+    moreElements: 7,
+  },
+  room_help: {
+    url: `${LIBRARY_URL}/hilfe/raumvergabe`,
+    scroll: "0 px darüber, 220 px darunter",
+    elements: ["[6]<a>Lernräume</a>", "[7]<a>Hilfe</a>"],
+    moreElements: 7,
+  },
+  events: {
+    url: `${LIBRARY_URL}/veranstaltungen`,
+    scroll: "0 px darüber, 200 px darunter",
+    elements: ["[44]<a>Vorlesestunde</a>", "[45]<a>Sternkarten-Werkstatt</a>"],
+    moreElements: 8,
+  },
+  branches: {
+    url: `${LIBRARY_URL}/standorte`,
+    scroll: "0 px darüber, 320 px darunter",
+    elements: ["[46]<a>Zweigstelle Morgenstern</a>", "[47]<a>Zweigstelle Lindenhof</a>"],
+    moreElements: 7,
   },
 };
 
 const hex = (bytes: number) => randomBytes(bytes).toString("hex");
 
-/** Trace ids keep the demo's short ids ("7f3a…c21e") stable across reseeds. */
+/** Trace ids keep the demo's short ids stable across reseeds. */
 const traceIdFor = ([prefix, suffix]: [string, string]) => `${prefix}${hex(12)}${suffix}`;
 
 /** Small deterministic PRNG so the smaller runs get the same timings on every seed. */
@@ -237,7 +246,7 @@ function mainRun(file: MainRunFile, timeline: Timeline): SeedRun {
       model: file.model,
     },
     archived: file.archived ?? false,
-    video: "run.mp4",
+    video: "library-run.mp4",
     endMs: timeline.runEndMs,
     steps: file.steps.map((s, i) => {
       const t = timeline.steps[i]!;
@@ -281,14 +290,13 @@ function smallerRun(run: MoreRunsFile["runs"][number], pages: Record<string, Pag
     clock = startMs + total;
     const rect = key ? timeline.elements[page]?.[key] : undefined;
     if (key && !rect) throw new Error(`demo/more-runs.json: page "${page}" has no element "${key}"`);
-    const url = page === "product_generic" && run.product ? `https://shopfront.test/p/${run.product}` : state.url;
     return {
       page,
-      url,
+      url: state.url,
       scroll: state.scroll,
       elements: state.elements,
       moreElements: state.moreElements,
-      screenshot: `page-${page}.png`,
+      screenshot: `library-page-${page}.png`,
       startMs,
       llmEndMs,
       tokens: { prompt: 1900 + i * 420 + Math.round(rand() * 200), completion: 90 + Math.round(rand() * 160) },
