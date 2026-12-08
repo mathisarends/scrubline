@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Check, CircleAlert, X } from "lucide-react";
+import { Archive, ArchiveRestore, Check, CircleAlert, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunOutcome } from "../shared/summary";
 import { useT } from "./i18n";
@@ -38,26 +38,52 @@ export function Logo() {
   );
 }
 
-export function Loading({ label }: { label?: string }) {
+export function Loading({ label, fill }: { label?: string; fill?: "screen" | "main" }) {
   const t = useT();
   return (
-    <div className="state" role="status">
-      <div className="spinner" />
+    <div className={`state${fill ? ` empty--${fill}` : ""}`} role="status">
+      <LoaderCircle className="spinner" aria-hidden />
       <span>{label ?? t.common.loading}</span>
     </div>
   );
 }
 
-export function ErrorState({ title, message, children }: { title: string; message?: string | undefined; children?: ReactNode }) {
+interface EmptyStateProps {
+  icon: LucideIcon;
+  title: string;
+  description?: string | undefined;
+  /** Technical detail such as an error message or a path, set in mono. */
+  detail?: string | undefined;
+  tone?: "danger";
+  role?: "alert" | "status";
+  /** "screen" centers in the window (no app shell), "main" in the area below the top bar. */
+  fill?: "screen" | "main";
+  children?: ReactNode;
+}
+
+/** A centered icon tile, title, description and actions for empty and error pages. */
+export function EmptyState({ icon: Icon, title, description, detail, tone, role, fill, children }: EmptyStateProps) {
   return (
-    <div className="state" role="alert">
-      <div>
-        <p className="state__title">{title}</p>
-        {message && <p className="muted">{message}</p>}
+    <div className={`empty${fill ? ` empty--${fill}` : ""}`} role={role}>
+      <div className={`empty__media${tone ? ` empty__media--${tone}` : ""}`} aria-hidden>
+        <span className="empty__tile empty__tile--back" />
+        <span className="empty__tile empty__tile--back" />
+        <span className="empty__tile">
+          <Icon />
+        </span>
       </div>
-      {children}
+      <p className="empty__title">{title}</p>
+      {description && <p className="empty__description">{description}</p>}
+      {detail && <code className="empty__detail">{detail}</code>}
+      {children && <div className="empty__actions">{children}</div>}
     </div>
   );
+}
+
+type ErrorStateProps = Omit<EmptyStateProps, "icon" | "detail" | "tone" | "role"> & { icon?: LucideIcon | undefined; message?: string | undefined };
+
+export function ErrorState({ icon = CircleAlert, message, ...props }: ErrorStateProps) {
+  return <EmptyState {...props} icon={icon} detail={message} tone="danger" role="alert" />;
 }
 
 /** Open state for a popover that closes on outside click and Escape. */

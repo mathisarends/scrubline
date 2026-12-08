@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ListTree, SearchX } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FINDING, STEP_PLAUSIBILITY } from "../../shared/annotations";
 import { collectFindings, type Finding } from "../../shared/findings";
@@ -18,7 +18,7 @@ import { StepCard, type StepTab } from "../run/StepCard";
 import { stepTimings, timeOrigin } from "../run/timeline";
 import { TraceTable } from "../run/TraceTable";
 import { AppShell, projectPath } from "../shell/AppShell";
-import { ErrorState, isTypingTarget, Loading } from "../ui";
+import { EmptyState, ErrorState, isTypingTarget, Loading } from "../ui";
 import { runPath } from "./RunListPage";
 
 const EMPTY: RunAnnotations = { run: [], steps: {} };
@@ -60,14 +60,41 @@ export function RunPage({ project, traceId }: { project: string; traceId: string
     </>
   );
 
+  const backToRuns = (
+    <Link to={projectPath(project)} className="btn">
+      <ArrowLeft aria-hidden /> {t.run.backToRuns}
+    </Link>
+  );
+
   let body;
   if (run.error || steps.error) {
     const error = run.error ?? steps.error!;
-    body = <ErrorState title={error.message.includes("not found") ? t.run.notFound : t.run.loadFailed} message={error.message} />;
+    const notFound = error.message.includes("not found");
+    body = (
+      <ErrorState fill="main" icon={notFound ? SearchX : undefined} title={notFound ? t.run.notFound : t.run.loadFailed} message={error.message}>
+        {backToRuns}
+        {!notFound && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              void run.refetch();
+              void steps.refetch();
+            }}
+          >
+            {t.common.retry}
+          </button>
+        )}
+      </ErrorState>
+    );
   } else if (!run.data || !steps.data) {
-    body = <Loading label={t.run.loading} />;
+    body = <Loading fill="main" label={t.run.loading} />;
   } else if (steps.data.length === 0) {
-    body = <ErrorState title={t.run.noSteps} message={t.run.noStepsDetail} />;
+    body = (
+      <EmptyState fill="main" icon={ListTree} title={t.run.noSteps} description={t.run.noStepsDetail}>
+        {backToRuns}
+      </EmptyState>
+    );
   } else {
     body = <RunView key={traceId} project={project} traceId={traceId} run={run.data} steps={steps.data} annotations={annotations.data} />;
   }

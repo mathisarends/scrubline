@@ -1,4 +1,4 @@
-import { Archive, ArrowRight } from "lucide-react";
+import { Archive, ArrowRight, Inbox, ListFilter } from "lucide-react";
 import { useMemo } from "react";
 import type { RunSummary } from "../../shared/summary";
 import { mediaSrc, useArchiveRun, useRunSummaries } from "../api";
@@ -6,7 +6,7 @@ import { dayKey, formatDay, formatDuration, formatInt, formatScore, formatTimeOf
 import { useT } from "../i18n";
 import { Link, navigate, useLocation } from "../router";
 import { AppShell, projectPath } from "../shell/AppShell";
-import { ArchiveButton, ErrorState, OutcomeBadge } from "../ui";
+import { ArchiveButton, EmptyState, ErrorState, OutcomeBadge } from "../ui";
 
 type StatusFilter = "all" | "success" | "failed";
 type RangeFilter = "24h" | "7d" | "30d";
@@ -36,13 +36,11 @@ export function RunListPage({ project, archive = false }: { project: string; arc
 
   const summaries = useRunSummaries(project, { since, archived: archive });
   const archiveRun = useArchiveRun(project);
+  // A run taken out of the archive leaves the archive list right away.
+  const listed = useMemo(() => (summaries.data ?? []).filter((s) => !archive || s.archived), [summaries.data, archive]);
   const visible = useMemo(
-    () =>
-      (summaries.data ?? []).filter(
-        // A run taken out of the archive leaves the archive list right away.
-        (s) => (!archive || s.archived) && (status === "all" || (status === "success") === (s.outcome === "success")),
-      ),
-    [summaries.data, status, archive],
+    () => listed.filter((s) => status === "all" || (status === "success") === (s.outcome === "success")),
+    [listed, status],
   );
   const days = useMemo(() => groupByDay(visible), [visible]);
 
@@ -95,20 +93,38 @@ export function RunListPage({ project, archive = false }: { project: string; arc
 
         {summaries.error ? (
           <div className="card">
-            <ErrorState title={t.runList.loadFailed} message={summaries.error.message} />
+            <ErrorState title={t.runList.loadFailed} message={summaries.error.message}>
+              <button type="button" className="btn" onClick={() => void summaries.refetch()}>
+                {t.common.retry}
+              </button>
+            </ErrorState>
           </div>
         ) : !summaries.data ? (
           <RunListSkeleton />
         ) : (
           <div className="card run-list" aria-busy={summaries.isFetching}>
-            {days.length === 0 && (
-              <div className="state">
-                <div>
-                  <p className="state__title">{archive ? t.runList.emptyArchive : t.runList.emptyRange}</p>
-                  <p className="muted">{status !== "all" ? t.runList.filterHidesAll : archive ? t.runList.archiveHint : t.runList.rangeHint}</p>
-                </div>
-              </div>
-            )}
+            {days.length === 0 &&
+              (listed.length > 0 ? (
+                <EmptyState icon={ListFilter} title={t.runList.noMatch} description={t.runList.filterHidesAll}>
+                  <button type="button" className="btn" onClick={() => setParam("status", "all", "all")}>
+                    {t.runList.showAll}
+                  </button>
+                </EmptyState>
+              ) : archive ? (
+                <EmptyState icon={Archive} title={t.runList.emptyArchive} description={t.runList.archiveHint}>
+                  <Link to={projectPath(project)} className="btn">
+                    {t.app.home}
+                  </Link>
+                </EmptyState>
+              ) : (
+                <EmptyState icon={Inbox} title={t.runList.emptyRange} description={t.runList.rangeHint}>
+                  {range !== "30d" && (
+                    <button type="button" className="btn" onClick={() => setParam("range", "30d", "7d")}>
+                      {t.runList.showMonth}
+                    </button>
+                  )}
+                </EmptyState>
+              ))}
             {days.map((day) => (
               <section key={day.key} aria-label={day.title}>
                 <h2 className="run-list__day">

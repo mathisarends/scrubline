@@ -337,6 +337,8 @@
   .shell,
   .shell--collapsed {
     grid-template-columns: minmax(0, 1fr);
+    /* Short pages must not stretch the top bar. */
+    grid-template-rows: auto 1fr;
   }
 
   .sidebar {
