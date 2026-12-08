@@ -99,6 +99,7 @@ src/server/phoenix/        Phoenix REST client and adapter (pinned to and tested
 src/server/openinference/  flat OpenInference attributes → runs, steps, messages, actions
 src/server/app.ts          HTTP API (Hono)
 src/server/media.ts        media URL signing
+src/web/                   Lit components and TanStack Query Core data binding
 src/web/styles/            design tokens (tokens.css) and component styles
 src/web/shell/             sidebar, project switcher, connection status
 src/web/pages/             run list, run page and settings
@@ -154,7 +155,7 @@ Automated evaluations (for example an LLM judge writing `task_success`, as the d
 
 `src/web/styles/tokens.css` has three layers: primitives (`--p-*`, the raw palette), semantic tokens (surfaces, text, borders, outcomes, markings, span kinds, timelines) and scales (spacing, radius, type, motion). Components use only semantic tokens and scales. Dark is the default; the light theme redefines the semantic layer only. The theme (System / Light / Dark) is set under *Settings* and kept in `localStorage`.
 
-UI texts live in `src/web/i18n.tsx`: an English catalog (the default) and a German one of the same shape, so a missing translation is a type error. Number and date formatting follows the chosen language (`src/web/format.ts`). Annotation labels stay English slugs in Phoenix; only their titles are translated.
+UI texts live in `src/web/i18n.ts`: an English catalog (the default) and a German one of the same shape, so a missing translation is a type error. Number and date formatting follows the chosen language (`src/web/format.ts`). Annotation labels stay English slugs in Phoenix; only their titles are translated.
 
 ## Configuration
 

@@ -1,8 +1,9 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { MutationObserver, type QueryObserverOptions } from "@tanstack/query-core";
 import { ARCHIVE_IDENTIFIER, FINDING, RUN_ARCHIVED, type AnnotationDefinition } from "../shared/annotations";
 import type { FindingInput } from "../shared/findings";
 import type { RunSummary } from "../shared/summary";
 import type { Annotation, AnnotationInput, ProjectSummary, Run, RunAnnotations, Step } from "../shared/types";
+import { queryClient } from "./queries";
 
 export class ApiError extends Error {
   constructor(
@@ -35,71 +36,71 @@ export interface Health {
   error?: string;
 }
 
-export function useConfig() {
-  return useQuery({
+export function configQuery() {
+  return {
     queryKey: ["config"],
     queryFn: () => request<{ defaultProject: string; annotations: AnnotationDefinition[] }>("/api/config"),
     staleTime: Infinity,
-  });
+  };
 }
 
-export function useHealth() {
-  return useQuery({
+export function healthQuery() {
+  return {
     queryKey: ["health"],
     queryFn: () => request<Health>("/api/health"),
     refetchInterval: 30_000,
-  });
+  };
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: ["projects"], queryFn: () => request<ProjectSummary[]>("/api/projects"), staleTime: 60_000 });
+export function projectsQuery() {
+  return { queryKey: ["projects"], queryFn: () => request<ProjectSummary[]>("/api/projects"), staleTime: 60_000 };
 }
 
 /** Root spans only: cheap, used for previous/next run navigation. */
-export function useRuns(project: string) {
-  return useQuery({
+export function runsQuery(project: string) {
+  return {
     queryKey: ["runs", project],
     queryFn: () => request<Run[]>(`/api/projects/${enc(project)}/runs?limit=500`),
     staleTime: 30_000,
-  });
+  };
 }
 
 /** Runs started since `since`, or with `archived` only the archived runs, of any age. */
-export function useRunSummaries(project: string, { since, archived }: { since: string | null; archived: boolean }) {
+export function runSummariesQuery(project: string, { since, archived }: { since: string | null; archived: boolean }): QueryObserverOptions<RunSummary[]> {
   const query = archived ? "&archived=1" : since ? `&since=${enc(since)}` : "";
-  return useQuery({
+  return {
     queryKey: ["run-summaries", project, archived ? "archived" : since],
     queryFn: () => request<RunSummary[]>(`/api/projects/${enc(project)}/run-summaries?limit=500${query}`),
     placeholderData: (previous) => previous,
-  });
+  };
 }
 
-export function useRun(project: string, traceId: string) {
-  return useQuery({
+export function runQuery(project: string, traceId: string) {
+  return {
     queryKey: ["run", project, traceId],
     queryFn: () => request<Run>(`/api/projects/${enc(project)}/runs/${enc(traceId)}`),
-  });
+  };
 }
 
-export function useSteps(project: string, traceId: string) {
-  return useQuery({
+export function stepsQuery(project: string, traceId: string) {
+  return {
     queryKey: ["steps", project, traceId],
     queryFn: () => request<Step[]>(`/api/projects/${enc(project)}/runs/${enc(traceId)}/steps`),
     // Finished runs do not change; annotations are fetched separately.
     staleTime: 5 * 60_000,
-  });
+  };
 }
 
 const annotationsKey = (project: string, traceId: string) => ["annotations", project, traceId];
 
-export function useAnnotations(project: string, traceId: string, steps: Step[] | undefined) {
+export function annotationsQuery(project: string, traceId: string, steps: Step[] | undefined) {
   const spanIds = steps?.map((s) => s.spanId) ?? [];
-  return useQuery({
+  return {
     queryKey: annotationsKey(project, traceId),
     queryFn: () =>
       request<RunAnnotations>(`/api/projects/${enc(project)}/runs/${enc(traceId)}/annotations?spanIds=${spanIds.map(enc).join(",")}`),
     enabled: steps !== undefined,
-  });
+  };
 }
 
 function pending(input: Pick<Annotation, "name" | "label" | "score" | "explanation" | "identifier" | "metadata">, targetId: string): Annotation {
@@ -108,7 +109,7 @@ function pending(input: Pick<Annotation, "name" | "label" | "score" | "explanati
 }
 
 /** Runs an optimistic change on the cached annotations and rolls it back on error. */
-function optimistic(queryClient: QueryClient, key: unknown[], change: (current: RunAnnotations) => RunAnnotations) {
+function optimistic(key: unknown[], change: (current: RunAnnotations) => RunAnnotations) {
   return async () => {
     await queryClient.cancelQueries({ queryKey: key });
     const previous = queryClient.getQueryData<RunAnnotations>(key);
@@ -117,12 +118,11 @@ function optimistic(queryClient: QueryClient, key: unknown[], change: (current: 
   };
 }
 
-function useAnnotationMutation<V>(project: string, traceId: string, send: (vars: V) => Promise<unknown>, change: (current: RunAnnotations, vars: V) => RunAnnotations) {
-  const queryClient = useQueryClient();
+function annotationMutation<V>(project: string, traceId: string, send: (vars: V) => Promise<unknown>, change: (current: RunAnnotations, vars: V) => RunAnnotations) {
   const key = annotationsKey(project, traceId);
-  return useMutation({
+  return new MutationObserver(queryClient, {
     mutationFn: send,
-    onMutate: (vars: V) => optimistic(queryClient, key, (current) => change(current, vars))(),
+    onMutate: (vars: V) => optimistic(key, (current) => change(current, vars))(),
     onError: (_error, _vars, context) => {
       if (context?.previous) queryClient.setQueryData(key, context.previous);
     },
@@ -135,8 +135,8 @@ function useAnnotationMutation<V>(project: string, traceId: string, send: (vars:
 
 const ratingBody = (input: AnnotationInput) => ({ label: input.label, score: input.score, explanation: input.explanation });
 
-export function useAnnotateStep(project: string, traceId: string) {
-  return useAnnotationMutation(
+export function annotateStepMutation(project: string, traceId: string) {
+  return annotationMutation(
     project,
     traceId,
     ({ spanId, input }: { spanId: string; input: AnnotationInput }) =>
@@ -148,8 +148,8 @@ export function useAnnotateStep(project: string, traceId: string) {
   );
 }
 
-export function useAnnotateRun(project: string, traceId: string) {
-  return useAnnotationMutation(
+export function annotateRunMutation(project: string, traceId: string) {
+  return annotationMutation(
     project,
     traceId,
     (input: AnnotationInput) => request(`/api/runs/${enc(traceId)}/annotations/${enc(input.name)}`, json("PUT", ratingBody(input))),
@@ -160,8 +160,8 @@ export function useAnnotateRun(project: string, traceId: string) {
   );
 }
 
-export function useCreateFinding(project: string, traceId: string) {
-  return useAnnotationMutation(
+export function createFindingMutation(project: string, traceId: string) {
+  return annotationMutation(
     project,
     traceId,
     ({ spanId, input }: { spanId: string; input: FindingInput }) => request<{ id: string }>(`/api/steps/${enc(spanId)}/findings`, json("POST", input)),
@@ -175,8 +175,8 @@ export function useCreateFinding(project: string, traceId: string) {
   );
 }
 
-export function useDeleteFinding(project: string, traceId: string) {
-  return useAnnotationMutation(
+export function deleteFindingMutation(project: string, traceId: string) {
+  return annotationMutation(
     project,
     traceId,
     (identifier: string) => request(`/api/projects/${enc(project)}/findings/${enc(identifier)}`, { method: "DELETE" }),
@@ -193,10 +193,9 @@ export function useDeleteFinding(project: string, traceId: string) {
  * Archives or restores a run. Updates every cached run list of the project and
  * the run's annotations right away, and rolls both back if saving fails.
  */
-export function useArchiveRun(project: string) {
-  const queryClient = useQueryClient();
+export function archiveRunMutation(project: string) {
   const listKey = ["run-summaries", project];
-  return useMutation({
+  return new MutationObserver(queryClient, {
     mutationFn: ({ traceId, archived }: { traceId: string; archived: boolean }) =>
       request(`/api/runs/${enc(traceId)}/archive`, json("PUT", { archived })),
     onMutate: async ({ traceId, archived }) => {

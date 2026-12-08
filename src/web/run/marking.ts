@@ -1,4 +1,4 @@
-import { createContext, useContext } from "react";
+import { html } from "lit";
 import type { Finding, FindingLocation } from "../../shared/findings";
 
 /** A marking the reviewer started but has not saved yet. */
@@ -23,17 +23,6 @@ export interface MarkingState {
   reveal(finding: Finding): void;
 }
 
-export const MarkingContext = createContext<MarkingState>({
-  active: false,
-  hot: null,
-  draft: null,
-  byStep: new Map(),
-  start: () => {},
-  reveal: () => {},
-});
-
-export const useMarking = () => useContext(MarkingContext);
-
 /** A finding or the draft, as rendered in the context: the draft has no number yet. */
 export interface Highlight {
   id: string;
@@ -47,14 +36,15 @@ export function highlightsFor(state: MarkingState, stepIndex: number): Highlight
   return rows;
 }
 
-export function MarkNumber({ highlight, small = false }: { highlight: Highlight; small?: boolean }) {
-  return (
-    <span className={`mark-num${small ? " mark-num--sm" : ""}`} aria-label={highlight.number ? `Markierung ${highlight.number}` : "Neue Markierung"}>
-      {highlight.number ?? "+"}
-    </span>
-  );
+export function markNumber({ highlight, small = false }: { highlight: Highlight; small?: boolean }) {
+  return html`<span
+    class=${`mark-num${small ? " mark-num--sm" : ""}`}
+    aria-label=${highlight.number ? `Markierung ${highlight.number}` : "Neue Markierung"}
+  >
+    ${highlight.number ?? "+"}
+  </span>`;
 }
 
-export function highlightClass(state: MarkingState, highlight: Highlight): string {
-  return `is-marked${state.hot === highlight.id ? " is-hot" : ""}${highlight.number === null ? " is-draft" : ""}`;
+export function highlightClass(hot: string | null, highlight: Highlight): string {
+  return `is-marked${hot === highlight.id ? " is-hot" : ""}${highlight.number === null ? " is-draft" : ""}`;
 }

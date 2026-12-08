@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import { html, type TemplateResult } from "lit";
 import type { FindingLocation } from "../shared/findings";
 import type { RunOutcome } from "../shared/summary";
-import { formatInt, plural, setFormatLocale } from "./format";
-import { useLocale, type Locale } from "./preferences";
+import { formatInt, plural } from "./format";
+import { getLocale, type Locale } from "./preferences";
 
 /**
  * UI texts in English (default) and German. Messages are plain strings or
@@ -138,7 +138,8 @@ const en = {
     title: (n: number) => `What the agent saw in step ${n}`,
     messages: (n: number) => plural(n, "message", "messages"),
     screenshots: (n: number) => plural(n, "screenshot", "screenshots"),
-    unaligned: "This step's messages can't be matched to earlier steps. Mark the whole step from the card header, or switch to another step.",
+    unaligned:
+      "This step's messages can't be matched to earlier steps. Mark the whole step from the card header, or switch to another step.",
     task: "Task",
     message: "Message",
     systemPrompt: "System prompt",
@@ -146,7 +147,8 @@ const en = {
     markStep: "Mark whole step",
     goTo: (n: number) => `Go to step ${n}`,
     current: "this step",
-    state: (elements: number) => `Browser state · ${elements ? `${plural(elements, "interactive element", "interactive elements")}` : "no elements"}`,
+    state: (elements: number) =>
+      `Browser state · ${elements ? `${plural(elements, "interactive element", "interactive elements")}` : "no elements"}`,
     responseFrom: (n: number) => `Response from step ${n}`,
     result: "Result",
     reasoning: "Reasoning",
@@ -168,11 +170,7 @@ const en = {
     empty: "No findings yet. Start marking mode to pin notes to screenshots, state lines, thoughts or tool calls.",
     deleteLabel: (n: number) => `Delete finding ${n}`,
     confirmDelete: (n: number, title: string) => `Delete finding ${n} “${title}”?`,
-    storedAs: (name: ReactNode, field: ReactNode) => (
-      <>
-        Stored as span annotation {name}, location in {field}.
-      </>
-    ),
+    storedAs: (name: TemplateResult, field: TemplateResult) => html` Stored as span annotation ${name}, location in ${field}. `,
     new: "New finding",
     category: "Category",
     commentOptional: "Comment (optional)",
@@ -404,7 +402,8 @@ const de: Messages = {
     markStep: "Ganzen Step markieren",
     goTo: (n) => `Zu Step ${n}`,
     current: "dieser Step",
-    state: (elements) => `Browser-Zustand · ${elements ? plural(elements, "interaktives Element", "interaktive Elemente") : "keine Elemente"}`,
+    state: (elements) =>
+      `Browser-Zustand · ${elements ? plural(elements, "interaktives Element", "interaktive Elemente") : "keine Elemente"}`,
     responseFrom: (n) => `Antwort aus Step ${n}`,
     result: "Ergebnis",
     reasoning: "Denkprozess",
@@ -423,14 +422,11 @@ const de: Messages = {
   findings: {
     title: "Markierungen",
     count: (n) => plural(n, "Markierung", "Markierungen"),
-    empty: "Noch keine Markierungen. Starte den Markier-Modus und hefte Anmerkungen an Screenshots, Zustandszeilen, Gedanken oder Tool-Calls.",
+    empty:
+      "Noch keine Markierungen. Starte den Markier-Modus und hefte Anmerkungen an Screenshots, Zustandszeilen, Gedanken oder Tool-Calls.",
     deleteLabel: (n) => `Markierung ${n} löschen`,
     confirmDelete: (n, title) => `Markierung ${n} „${title}“ löschen?`,
-    storedAs: (name, field) => (
-      <>
-        Gespeichert als Span-Annotation {name}, Ort in {field}.
-      </>
-    ),
+    storedAs: (name, field) => html` Gespeichert als Span-Annotation ${name}, Ort in ${field}. `,
     new: "Neue Markierung",
     category: "Kategorie",
     commentOptional: "Kommentar (optional)",
@@ -533,21 +529,8 @@ export function messages(locale: Locale): Messages {
   return MESSAGES[locale];
 }
 
-export function useT(): Messages {
-  return MESSAGES[useLocale()[0]];
-}
-
-/**
- * Applies the language to formatting and <html lang>, and remounts the app when
- * it changes so that every formatted value is rendered again.
- */
-export function LocaleRoot({ children }: { children: (locale: Locale) => ReactNode }) {
-  const [locale] = useLocale();
-  setFormatLocale(locale);
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-  return children(locale);
+export function translations(): Messages {
+  return messages(getLocale());
 }
 
 type AnnotationTexts = { title: string; description: string; values: Record<string, string> };

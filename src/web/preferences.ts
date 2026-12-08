@@ -1,5 +1,3 @@
-import { useEffect, useSyncExternalStore } from "react";
-
 /**
  * Per-viewer UI preferences (language, theme, collapsed sidebar, panel widths).
  * Stored in localStorage when available; everything works without it.
@@ -36,55 +34,39 @@ function write(key: string, value: string) {
 
 const listeners = new Set<() => void>();
 const memory = new Map<string, string>();
-const subscribe = (listener: () => void) => {
+export function subscribePreferences(listener: () => void) {
   listeners.add(listener);
   return () => listeners.delete(listener);
-};
-
-function usePreference(key: string): [string | null, (value: string) => void] {
-  const value = useSyncExternalStore(subscribe, () => memory.get(key) ?? read(key));
-  const set = (next: string) => {
-    memory.set(key, next);
-    write(key, next);
-    listeners.forEach((l) => l());
-  };
-  return [value, set];
 }
 
-const darkQuery = () => window.matchMedia("(prefers-color-scheme: dark)");
-
-export function resolveTheme(setting: ThemeSetting): "dark" | "light" {
-  if (setting === "system") return darkQuery().matches ? "dark" : "light";
-  return setting;
+function getPreference(key: string): string | null {
+  return memory.get(key) ?? read(key);
 }
 
-export function useTheme(): [ThemeSetting, (value: ThemeSetting) => void] {
-  const [raw, set] = usePreference(KEYS.theme);
-  const setting: ThemeSetting = raw === "dark" || raw === "light" || raw === "system" ? raw : DEFAULT_THEME;
-
-  useEffect(() => {
-    const apply = () => {
-      document.documentElement.dataset.theme = resolveTheme(setting);
-    };
-    apply();
-    if (setting !== "system") return;
-    const query = darkQuery();
-    query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
-  }, [setting]);
-
-  return [setting, set];
+function setPreference(key: string, value: string) {
+  if (getPreference(key) === value) return;
+  memory.set(key, value);
+  write(key, value);
+  listeners.forEach((listener) => listener());
 }
 
-export function useLocale(): [Locale, (value: Locale) => void] {
-  const [raw, set] = usePreference(KEYS.locale);
-  return [raw === "de" || raw === "en" ? raw : DEFAULT_LOCALE, set];
+export function getTheme(): ThemeSetting {
+  const raw = getPreference(KEYS.theme);
+  return raw === "dark" || raw === "light" || raw === "system" ? raw : DEFAULT_THEME;
 }
 
-export function useSidebarCollapsed(): [boolean, (value: boolean) => void] {
-  const [raw, set] = usePreference(KEYS.sidebar);
-  return [raw === "1", (value) => set(value ? "1" : "0")];
+export function getLocale(): Locale {
+  const raw = getPreference(KEYS.locale);
+  return raw === "de" || raw === "en" ? raw : DEFAULT_LOCALE;
 }
+
+export function getSidebarCollapsed() {
+  return getPreference(KEYS.sidebar) === "1";
+}
+
+export const setTheme = (value: ThemeSetting) => setPreference(KEYS.theme, value);
+export const setLocale = (value: Locale) => setPreference(KEYS.locale, value);
+export const setSidebarCollapsed = (value: boolean) => setPreference(KEYS.sidebar, value ? "1" : "0");
 
 /** Widths in px the viewer dragged the run page's panels to; unset means the default. */
 export interface PanelWidths {
@@ -94,11 +76,11 @@ export interface PanelWidths {
 
 const width = (value: unknown) => (typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.round(value) : undefined);
 
-export function usePanelWidths(): [PanelWidths, (value: PanelWidths) => void] {
-  const [raw, set] = usePreference(KEYS.panels);
+export function getPanelWidths(): PanelWidths {
+  const raw = getPreference(KEYS.panels);
   let parsed: Record<string, unknown> = {};
   try {
-    parsed = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+    parsed = raw ? (JSON.parse(raw) as Record<string, unknown> | null) ?? {} : {};
   } catch {
     // Unreadable value: fall back to the defaults.
   }
@@ -107,5 +89,7 @@ export function usePanelWidths(): [PanelWidths, (value: PanelWidths) => void] {
   const step = width(parsed.step);
   if (trace) widths.trace = trace;
   if (step) widths.step = step;
-  return [widths, (value) => set(JSON.stringify(value))];
+  return widths;
 }
+
+export const setPanelWidths = (value: PanelWidths) => setPreference(KEYS.panels, JSON.stringify(value));
