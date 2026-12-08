@@ -3,7 +3,7 @@
  * instrumented browser agent would, plus the review an evaluator would leave:
  *
  *   AGENT root span (task, result, metadata, scrubline.video_url / scrubline.video_start)
- *   └─ LLM span per step (system prompt, full history, screenshot URLs, response, scrubline.page_url)
+ *   └─ LLM span per step (system prompt, history, screenshot URLs, tool calls, scrubline.page_url)
  *      └─ TOOL span per action (scrubline.target.x / .y / .label)
  *
  * demo/run.json is the main run with a video (timings from demo/media/timeline.json).
@@ -31,7 +31,6 @@ type Point = { x: number; y: number };
 /** Markings as written in the demo files; screenshot markings name a page element. */
 type DemoLocation =
   | { kind: "step" }
-  | { kind: "thought" }
   | { kind: "state"; lines: [number, number] }
   | { kind: "screenshot"; element: string }
   | { kind: "tool_call"; callIndex: number; name: string; param?: string };
@@ -64,7 +63,6 @@ interface MainRunFile {
     moreElements: number;
     llmMs: number;
     tokens: { prompt: number; completion: number };
-    thought: string;
     actions: { name: string; args: Record<string, unknown>; ms: number; target?: string; label: string; result: string }[];
   }[];
   review: {
@@ -74,8 +72,8 @@ interface MainRunFile {
   };
 }
 
-/** [action, args, target label, page, thought, element key on that page] */
-type ShortStep = [string, Record<string, unknown>, string, string, string, string?];
+/** [action, args, target label, page, element key on that page] */
+type ShortStep = [string, Record<string, unknown>, string, string, string?];
 
 interface MoreRunsFile {
   runs: {
@@ -87,7 +85,6 @@ interface MoreRunsFile {
     durationMs: number;
     judge: number;
     judgeExplanation: string;
-    product?: string;
     human?: string;
     error?: string;
     ratings?: Record<string, string>;
@@ -132,7 +129,6 @@ interface SeedStep {
   startMs: number;
   llmEndMs: number;
   tokens: { prompt: number; completion: number };
-  thought: string;
   actions: { name: string; args: Record<string, unknown>; label: string; result: string; startMs: number; endMs: number; target?: Point }[];
 }
 
@@ -144,48 +140,58 @@ interface PageState {
 }
 
 /** What the agent's DOM extraction reports on the pages only the smaller runs visit. */
+const LIBRARY_URL = "https://morgenstern-bibliothek.test";
+const DISPLAY_SETTINGS: PageState = {
+  url: `${LIBRARY_URL}/einstellungen`,
+  scroll: "0 px darüber, 0 px darunter",
+  elements: ['[19]<button>Standard</button>', '[20]<button>Groß</button>', '[30]<button>Speichern</button>'],
+  moreElements: 7,
+};
 const EXTRA_PAGES: Record<string, PageState> = {
-  product_generic: {
-    url: "https://shopfront.test/p/produkt",
-    scroll: "0 px darüber, 2.100 px darunter",
-    elements: ['[3]<input type="search" />', "[4]<button>Warenkorb</button>", "[31]<button>In den Warenkorb</button>", "[36]<a>Beschreibung</a>", "[38]<a>Technische Daten</a>", "[39]<a>Bewertungen</a>"],
-    moreElements: 14,
-  },
-  cart_generic: {
-    url: "https://shopfront.test/warenkorb",
-    scroll: "0 px darüber, 0 px darunter",
-    elements: ["[4]<button>Warenkorb (1)</button>", "[50]<a>Artikel</a>", '[51]<input type="number" value="1" />', "[52]<button>Entfernen</button>", '[60]<input placeholder="Gutscheincode" />', "[62]<button>Einlösen</button>", "[55]<button>Zur Kasse</button>"],
-    moreElements: 6,
-  },
-  account: {
-    url: "https://shopfront.test/konto/adresse",
-    scroll: "0 px darüber, 640 px darunter",
-    elements: ["[2]<a>Mein Konto</a>", "[4]<button>Warenkorb</button>", '[20]<input value="Alex Berger" />', '[21]<input placeholder="Straße und Hausnummer" />', '[22]<input placeholder="PLZ und Ort" />', "[30]<button>Speichern</button>"],
-    moreElements: 9,
-  },
-  checkout: {
-    url: "https://shopfront.test/kasse",
-    scroll: "0 px darüber, 900 px darunter",
-    elements: ['[21]<input placeholder="Name" />', '[22]<input placeholder="Straße und Hausnummer" />', '[23]<input placeholder="PLZ und Ort" />', '[40]<input type="radio" checked />Standardversand', '[41]<input type="radio" />Expressversand', "[30]<button>Weiter</button>"],
+  entry_english: {
+    url: `${LIBRARY_URL}/titel/the-moon-by-night`,
+    scroll: "0 px darüber, 460 px darunter",
+    elements: ["[4]<a>Merkliste</a>", "[31]<button>Auf die Merkliste</button>", "[36]<a>Über den Titel</a>", "[38]<a>Titeldaten</a>", "[39]<a>Online lesen</a>"],
     moreElements: 7,
   },
-  orders: {
-    url: "https://shopfront.test/konto/bestellungen",
-    scroll: "0 px darüber, 1.200 px darunter",
-    elements: ["[7]<a>Hilfe</a>", "[40]<a>Bestellung 10482</a>", "[41]<a>Bestellung 10377</a>", "[42]<a>Bestellung 10211</a>", "[45]<button>Problem melden</button>"],
-    moreElements: 11,
+  reading_list_english: {
+    url: `${LIBRARY_URL}/merkliste`,
+    scroll: "0 px darüber, 0 px darunter",
+    elements: ["[4]<a>Merkliste (1)</a>", "[50]<a>The Moon by Night</a>", "[52]<button>Von der Merkliste entfernen</button>"],
+    moreElements: 4,
   },
-  compare: {
-    url: "https://shopfront.test/vergleich",
-    scroll: "0 px darüber, 1.600 px darunter",
-    elements: ["[30]<button>Aero Book 14 vergleichen</button>", "[31]<button>Slate 14 vergleichen</button>", "[50]<button>Vergleich anzeigen</button>", "[60]<a>Aero Book 14</a>", "[61]<a>Slate 14</a>"],
-    moreElements: 18,
+  settings: DISPLAY_SETTINGS,
+  settings_large: DISPLAY_SETTINGS,
+  settings_saved: DISPLAY_SETTINGS,
+  rooms: {
+    url: `${LIBRARY_URL}/lernraeume`,
+    scroll: "0 px darüber, 240 px darunter",
+    elements: ["[40]<a>Lesesaal</a>", "[41]<a>Gruppenraum</a>", "[42]<a>Hinweise zur Vergabe</a>"],
+    moreElements: 7,
+  },
+  room_help: {
+    url: `${LIBRARY_URL}/hilfe/raumvergabe`,
+    scroll: "0 px darüber, 220 px darunter",
+    elements: ["[6]<a>Lernräume</a>", "[7]<a>Hilfe</a>"],
+    moreElements: 7,
+  },
+  events: {
+    url: `${LIBRARY_URL}/veranstaltungen`,
+    scroll: "0 px darüber, 200 px darunter",
+    elements: ["[44]<a>Vorlesestunde</a>", "[45]<a>Sternkarten-Werkstatt</a>"],
+    moreElements: 8,
+  },
+  branches: {
+    url: `${LIBRARY_URL}/standorte`,
+    scroll: "0 px darüber, 320 px darunter",
+    elements: ["[46]<a>Zweigstelle Morgenstern</a>", "[47]<a>Zweigstelle Lindenhof</a>"],
+    moreElements: 7,
   },
 };
 
 const hex = (bytes: number) => randomBytes(bytes).toString("hex");
 
-/** Trace ids keep the demo's short ids ("7f3a…c21e") stable across reseeds. */
+/** Trace ids keep the demo's short ids stable across reseeds. */
 const traceIdFor = ([prefix, suffix]: [string, string]) => `${prefix}${hex(12)}${suffix}`;
 
 /** Small deterministic PRNG so the smaller runs get the same timings on every seed. */
@@ -237,7 +243,7 @@ function mainRun(file: MainRunFile, timeline: Timeline): SeedRun {
       model: file.model,
     },
     archived: file.archived ?? false,
-    video: "run.mp4",
+    video: "library-run.mp4",
     endMs: timeline.runEndMs,
     steps: file.steps.map((s, i) => {
       const t = timeline.steps[i]!;
@@ -251,7 +257,6 @@ function mainRun(file: MainRunFile, timeline: Timeline): SeedRun {
         startMs: t.startMs,
         llmEndMs: t.llmEndMs,
         tokens: s.tokens,
-        thought: s.thought,
         actions: s.actions.map((a, k) => {
           const ta = t.actions[k]!;
           return { name: a.name, args: a.args, label: a.label, result: a.result, startMs: ta.startMs, endMs: ta.endMs, ...(ta.target ? { target: ta.target } : {}) };
@@ -271,7 +276,7 @@ function smallerRun(run: MoreRunsFile["runs"][number], pages: Record<string, Pag
   const scale = run.durationMs / weights.reduce((a, b) => a + b, 0);
 
   let clock = 0;
-  const steps = run.steps.map(([name, args, label, page, thought, key], i): SeedStep => {
+  const steps = run.steps.map(([name, args, label, page, key], i): SeedStep => {
     const state = pages[page];
     if (!state) throw new Error(`demo/more-runs.json: unknown page "${page}"`);
     const total = Math.round(weights[i]! * scale);
@@ -281,18 +286,16 @@ function smallerRun(run: MoreRunsFile["runs"][number], pages: Record<string, Pag
     clock = startMs + total;
     const rect = key ? timeline.elements[page]?.[key] : undefined;
     if (key && !rect) throw new Error(`demo/more-runs.json: page "${page}" has no element "${key}"`);
-    const url = page === "product_generic" && run.product ? `https://shopfront.test/p/${run.product}` : state.url;
     return {
       page,
-      url,
+      url: state.url,
       scroll: state.scroll,
       elements: state.elements,
       moreElements: state.moreElements,
-      screenshot: `page-${page}.png`,
+      screenshot: `library-page-${page}.png`,
       startMs,
       llmEndMs,
       tokens: { prompt: 1900 + i * 420 + Math.round(rand() * 200), completion: 90 + Math.round(rand() * 160) },
-      thought,
       actions: [{ name, args, label, result: resultText(name, args, label), startMs: llmEndMs, endMs: clock, ...(rect ? { target: center(rect) } : {}) }],
     };
   });
@@ -397,7 +400,7 @@ function buildSpans(run: SeedRun, systemPrompt: string, base: number, mediaBase:
     });
 
     const calls = step.actions.map((a, k) => ({ id: callIdFor(run.traceId, i + 1, k + 1), name: a.name, arguments: JSON.stringify(a.args) }));
-    const response: Msg = { role: "assistant", content: step.thought, toolCalls: calls };
+    const response: Msg = { role: "assistant", toolCalls: calls };
 
     spans.push({
       name: "llm.messages.create",
@@ -442,7 +445,7 @@ function buildSpans(run: SeedRun, systemPrompt: string, base: number, mediaBase:
       });
     });
 
-    // The agent keeps its own answers in the history; tool results surface in the next state message.
+    // Keep tool calls in the history. The next state message shows their effects.
     history.push(response);
   });
 

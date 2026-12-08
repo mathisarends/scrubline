@@ -156,7 +156,7 @@ describe("PhoenixAdapter", () => {
       status_code: "OK",
       attributes,
     });
-    const root = span("root", null, "AGENT", 0, 10, { metadata: JSON.stringify({ title: "Monitor kaufen" }) });
+    const root = span("root", null, "AGENT", 0, 10, { metadata: JSON.stringify({ title: "Mondatlas merken" }) });
     const trace = [
       root,
       span("s1", "root", "LLM", 1, 3, { "llm.input_messages.0.message.role": "user", "llm.input_messages.0.message.content": "Aufgabe" }),
@@ -182,7 +182,7 @@ describe("PhoenixAdapter", () => {
     const [summary] = await adapter.listRunSummaries("p", { limit: 10, since: "2026-12-01T00:00:00.000Z" });
     await adapter.listRunSummaries("p", { limit: 10 });
 
-    expect(summary).toMatchObject({ title: "Monitor kaufen", outcome: "success", agentSuccess: true });
+    expect(summary).toMatchObject({ title: "Mondatlas merken", outcome: "success", agentSuccess: true });
     expect(summary!.steps).toHaveLength(1);
     const spanCalls = calls.filter((c) => c.url.pathname.endsWith("/spans"));
     expect(spanCalls[0]!.url.searchParams.get("start_time")).toBe("2026-12-01T00:00:00.000Z");

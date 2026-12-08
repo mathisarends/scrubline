@@ -59,7 +59,7 @@ describe("German formatting", () => {
 describe("ids, URLs and media paths", () => {
   it("shortens them", () => {
     expect(shortId("7f3a94f7fdc2abce2a804a6f71b4c21e")).toBe("7f3a…c21e");
-    expect(stripScheme("https://shopfront.test/p/x")).toBe("shopfront.test/p/x");
+    expect(stripScheme("https://example.test/catalog")).toBe("example.test/catalog");
     expect(fileName("http://localhost:8787/demo-media/step-03.png")).toBe("step-03.png");
     expect(fileName("s3://bucket/runs/a%20b.png")).toBe("a b.png");
     expect(fileName("data:image/png;base64,AAAA")).toBeNull();
