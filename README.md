@@ -18,7 +18,7 @@ Filter the run list by outcome and date. The step bars show how long each turn t
 
 ### Leave feedback where it happened
 
-Open **Context** to inspect the screenshots, browser state, and tool calls the model worked with. Use **Mark** to pin a finding to a screenshot region, a line of browser state, or an agent response. Use **Review** to rate a step and **Rate run** to give the whole run a verdict.
+Open **Context** to see what the agent saw and which tools it called. Use **Mark** to pin a finding to a screenshot region, a line of browser state, or a tool call. Use **Review** to rate a step and **Rate run** to give the whole run a verdict.
 
 ![A saved finding highlights the online availability filter the agent missed in step 3](docs/screenshots/run-finding.png)
 

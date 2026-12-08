@@ -9,7 +9,7 @@
   "persona": "Möchte zum ersten Mal den Mond mit einem Fernglas beobachten.",
   "expected": "Mondatlas für Neugierige steht auf der Merkliste.",
   "model": "demo-browser-agent",
-  "systemPrompt": "Du hilfst beim Bedienen eines Bibliothekskatalogs. Du siehst pro Schritt einen Screenshot, den Browserzustand und eine Liste nummerierter Elemente. Beschreibe kurz deinen nächsten Schritt. Nutze sichtbare Elementindizes und prüfe Sprache, Zielgruppe und Verfügbarkeit im Katalog. Melde das Ergebnis mit done(success, text). Werkzeuge: navigate(url), click(index), type(index, text), scroll(direction, amount), done(success, text).",
+  "systemPrompt": "Bediene den Bibliothekskatalog mit den verfügbaren Werkzeugen. Melde das Ergebnis mit done(success, text).",
   "steps": [
     {
       "page": "blank",
@@ -19,7 +19,6 @@
       "moreElements": 0,
       "llmMs": 2200,
       "tokens": { "prompt": 1340, "completion": 76 },
-      "thought": "Ich öffne den fiktiven Bibliothekskatalog.",
       "actions": [
         { "name": "navigate", "args": { "url": "https://morgenstern-bibliothek.test" }, "ms": 1200, "label": "Bibliothekskatalog", "result": "Der Katalog ist geöffnet." }
       ]
@@ -32,7 +31,6 @@
       "moreElements": 8,
       "llmMs": 2800,
       "tokens": { "prompt": 1810, "completion": 104 },
-      "thought": "Ich suche im Katalog nach Mondatlanten.",
       "actions": [
         { "name": "click", "args": { "index": 3 }, "ms": 400, "target": "search", "label": "Katalogsuche", "result": "Suchfeld fokussiert." },
         { "name": "type", "args": { "index": 3, "text": "Mondatlas" }, "ms": 1000, "target": "search", "label": "Mondatlas", "result": "Die Suche liefert 6 Titel." }
@@ -46,7 +44,6 @@
       "moreElements": 5,
       "llmMs": 2300,
       "tokens": { "prompt": 2260, "completion": 108 },
-      "thought": "Sechs Treffer. Ich scrolle, um die Titel weiter unten zu sehen.",
       "actions": [
         { "name": "scroll", "args": { "direction": "down", "amount": 250 }, "ms": 600, "target": "grid", "label": "Katalogtreffer", "result": "250 px nach unten gescrollt." }
       ]
@@ -59,7 +56,6 @@
       "moreElements": 5,
       "llmMs": 3800,
       "tokens": { "prompt": 2630, "completion": 158 },
-      "thought": "Einige Titel gibt es nur vor Ort. Ich schalte den Filter für online verfügbare Titel ein.",
       "actions": [
         { "name": "click", "args": { "index": 14 }, "ms": 500, "target": "online", "label": "Online verfügbar", "result": "Der Filter lässt drei Titel übrig." }
       ]
@@ -72,7 +68,6 @@
       "moreElements": 5,
       "llmMs": 2600,
       "tokens": { "prompt": 2940, "completion": 140 },
-      "thought": "Mondatlas für Neugierige klingt nach einer Einführung. Ich öffne den Katalogeintrag.",
       "actions": [
         { "name": "click", "args": { "index": 24 }, "ms": 1300, "target": "card:Mondatlas für Neugierige", "label": "Mondatlas für Neugierige", "result": "Der Katalogeintrag ist geöffnet." }
       ]
@@ -85,7 +80,6 @@
       "moreElements": 7,
       "llmMs": 4900,
       "tokens": { "prompt": 3420, "completion": 204 },
-      "thought": "Der Titel ist online verfügbar. Ich scrolle zu den Titeldaten, um Sprache und Zielgruppe zu prüfen.",
       "actions": [
         { "name": "scroll", "args": { "direction": "down", "amount": 460 }, "ms": 700, "target": "content", "label": "Titeldaten", "result": "Die Titeldaten sind sichtbar." }
       ]
@@ -98,7 +92,6 @@
       "moreElements": 6,
       "llmMs": 2900,
       "tokens": { "prompt": 3710, "completion": 128 },
-      "thought": "Deutsch, für Einsteiger und online lesbar. Ich merke den Titel.",
       "actions": [
         { "name": "click", "args": { "index": 31 }, "ms": 1100, "target": "save", "label": "Auf die Merkliste", "result": "Der Titel wurde gemerkt. Die Merkliste ist geöffnet." }
       ]
@@ -111,7 +104,6 @@
       "moreElements": 4,
       "llmMs": 2200,
       "tokens": { "prompt": 4020, "completion": 82 },
-      "thought": "Die Merkliste zeigt den richtigen Atlas.",
       "actions": [
         { "name": "done", "args": { "success": true, "text": "Mondatlas für Neugierige steht auf der Merkliste." }, "ms": 100, "label": "Aufgabe erfüllt", "result": "Aufgabe als erledigt markiert." }
       ]
@@ -131,7 +123,7 @@
         "step": 3,
         "category": "unnecessary_step",
         "explanation": "Mit dem Filter wären weniger Titel zu prüfen gewesen.",
-        "location": { "kind": "thought" }
+        "location": { "kind": "tool_call", "callIndex": 0, "name": "scroll" }
       },
       {
         "step": 4,

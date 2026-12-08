@@ -3,7 +3,7 @@
  * instrumented browser agent would, plus the review an evaluator would leave:
  *
  *   AGENT root span (task, result, metadata, scrubline.video_url / scrubline.video_start)
- *   └─ LLM span per step (system prompt, full history, screenshot URLs, response, scrubline.page_url)
+ *   └─ LLM span per step (system prompt, history, screenshot URLs, tool calls, scrubline.page_url)
  *      └─ TOOL span per action (scrubline.target.x / .y / .label)
  *
  * demo/run.json is the main run with a video (timings from demo/media/timeline.json).
@@ -31,7 +31,6 @@ type Point = { x: number; y: number };
 /** Markings as written in the demo files; screenshot markings name a page element. */
 type DemoLocation =
   | { kind: "step" }
-  | { kind: "thought" }
   | { kind: "state"; lines: [number, number] }
   | { kind: "screenshot"; element: string }
   | { kind: "tool_call"; callIndex: number; name: string; param?: string };
@@ -64,7 +63,6 @@ interface MainRunFile {
     moreElements: number;
     llmMs: number;
     tokens: { prompt: number; completion: number };
-    thought: string;
     actions: { name: string; args: Record<string, unknown>; ms: number; target?: string; label: string; result: string }[];
   }[];
   review: {
@@ -74,8 +72,8 @@ interface MainRunFile {
   };
 }
 
-/** [action, args, target label, page, thought, element key on that page] */
-type ShortStep = [string, Record<string, unknown>, string, string, string, string?];
+/** [action, args, target label, page, element key on that page] */
+type ShortStep = [string, Record<string, unknown>, string, string, string?];
 
 interface MoreRunsFile {
   runs: {
@@ -131,7 +129,6 @@ interface SeedStep {
   startMs: number;
   llmEndMs: number;
   tokens: { prompt: number; completion: number };
-  thought: string;
   actions: { name: string; args: Record<string, unknown>; label: string; result: string; startMs: number; endMs: number; target?: Point }[];
 }
 
@@ -260,7 +257,6 @@ function mainRun(file: MainRunFile, timeline: Timeline): SeedRun {
         startMs: t.startMs,
         llmEndMs: t.llmEndMs,
         tokens: s.tokens,
-        thought: s.thought,
         actions: s.actions.map((a, k) => {
           const ta = t.actions[k]!;
           return { name: a.name, args: a.args, label: a.label, result: a.result, startMs: ta.startMs, endMs: ta.endMs, ...(ta.target ? { target: ta.target } : {}) };
@@ -280,7 +276,7 @@ function smallerRun(run: MoreRunsFile["runs"][number], pages: Record<string, Pag
   const scale = run.durationMs / weights.reduce((a, b) => a + b, 0);
 
   let clock = 0;
-  const steps = run.steps.map(([name, args, label, page, thought, key], i): SeedStep => {
+  const steps = run.steps.map(([name, args, label, page, key], i): SeedStep => {
     const state = pages[page];
     if (!state) throw new Error(`demo/more-runs.json: unknown page "${page}"`);
     const total = Math.round(weights[i]! * scale);
@@ -300,7 +296,6 @@ function smallerRun(run: MoreRunsFile["runs"][number], pages: Record<string, Pag
       startMs,
       llmEndMs,
       tokens: { prompt: 1900 + i * 420 + Math.round(rand() * 200), completion: 90 + Math.round(rand() * 160) },
-      thought,
       actions: [{ name, args, label, result: resultText(name, args, label), startMs: llmEndMs, endMs: clock, ...(rect ? { target: center(rect) } : {}) }],
     };
   });
@@ -405,7 +400,7 @@ function buildSpans(run: SeedRun, systemPrompt: string, base: number, mediaBase:
     });
 
     const calls = step.actions.map((a, k) => ({ id: callIdFor(run.traceId, i + 1, k + 1), name: a.name, arguments: JSON.stringify(a.args) }));
-    const response: Msg = { role: "assistant", content: step.thought, toolCalls: calls };
+    const response: Msg = { role: "assistant", toolCalls: calls };
 
     spans.push({
       name: "llm.messages.create",
@@ -450,7 +445,7 @@ function buildSpans(run: SeedRun, systemPrompt: string, base: number, mediaBase:
       });
     });
 
-    // The agent keeps its own answers in the history; tool results surface in the next state message.
+    // Keep tool calls in the history. The next state message shows their effects.
     history.push(response);
   });
 

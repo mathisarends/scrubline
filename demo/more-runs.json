@@ -1,5 +1,5 @@
 {
-  "$comment": "Fictional library runs. Steps hold the action, arguments, action label, page key, thought and optional target element.",
+  "$comment": "Fictional library runs. Steps hold the action, arguments, action label, page key, and optional target element.",
   "runs": [
     {
       "id": ["bf42", "1d60"],
@@ -12,15 +12,15 @@
       "human": "no",
       "ratings": { "5": "implausible" },
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank", "Ich öffne den Katalog."],
-        ["type", { "index": 3, "text": "Mondatlas" }, "Mondatlas", "home", "Ich suche nach Mondatlas.", "search"],
-        ["click", { "index": 14 }, "Online verfügbar", "results", "Ich filtere nach Online-Titeln.", "online"],
-        ["click", { "index": 21 }, "The Moon by Night", "results_online", "Ich öffne den ersten Treffer.", "card:The Moon by Night"],
-        ["click", { "index": 31 }, "Auf die Merkliste", "entry_english", "Der Atlas ist online lesbar. Ich merke ihn sofort.", "save"],
-        ["done", { "success": true, "text": "The Moon by Night steht auf der Merkliste." }, "Aufgabe erfüllt", "reading_list_english", "Der Atlas wurde gemerkt."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank"],
+        ["type", { "index": 3, "text": "Mondatlas" }, "Mondatlas", "home", "search"],
+        ["click", { "index": 14 }, "Online verfügbar", "results", "online"],
+        ["click", { "index": 21 }, "The Moon by Night", "results_online", "card:The Moon by Night"],
+        ["click", { "index": 31 }, "Auf die Merkliste", "entry_english", "save"],
+        ["done", { "success": true, "text": "The Moon by Night steht auf der Merkliste." }, "Aufgabe erfüllt", "reading_list_english"]
       ],
       "findings": [
-        { "step": 5, "category": "wrong_assumption", "explanation": "Online verfügbar reicht hier nicht. Der Titel ist auf Englisch.", "location": { "kind": "thought" } },
+        { "step": 5, "category": "wrong_assumption", "explanation": "Online verfügbar reicht hier nicht. Der Titel ist auf Englisch.", "location": { "kind": "tool_call", "callIndex": 0, "name": "click" } },
         { "step": 5, "category": "element_missed", "explanation": "Die Sprache steht direkt unter dem Titel.", "location": { "kind": "screenshot", "element": "language" } }
       ]
     },
@@ -34,11 +34,11 @@
       "judge": 0.95,
       "judgeExplanation": "Die gespeicherte Schriftgröße ist Groß.",
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank", "Ich öffne die Bibliothek."],
-        ["click", { "index": 5 }, "Einstellungen", "home", "Die Anzeige lässt sich in den Einstellungen ändern.", "settings"],
-        ["click", { "index": 20 }, "Groß", "settings", "Ich wähle die große Schrift.", "large-text"],
-        ["click", { "index": 30 }, "Speichern", "settings_large", "Ich speichere die Anzeigeeinstellung.", "save"],
-        ["done", { "success": true, "text": "Große Schrift ist aktiviert." }, "Aufgabe erfüllt", "settings_saved", "Die Bestätigung ist sichtbar."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank"],
+        ["click", { "index": 5 }, "Einstellungen", "home", "settings"],
+        ["click", { "index": 20 }, "Groß", "settings", "large-text"],
+        ["click", { "index": 30 }, "Speichern", "settings_large", "save"],
+        ["done", { "success": true, "text": "Große Schrift ist aktiviert." }, "Aufgabe erfüllt", "settings_saved"]
       ]
     },
     {
@@ -54,20 +54,20 @@
       "error": "Maximale Anzahl an Schritten (10) erreicht.",
       "ratings": { "7": "questionable", "9": "implausible" },
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank", "Ich öffne die Bibliothek."],
-        ["click", { "index": 6 }, "Lernräume", "home", "Ich öffne die Raumübersicht.", "rooms"],
-        ["scroll", { "direction": "down", "amount": 240 }, "Lernräume", "rooms", "Ich suche einen Reservierungsknopf.", "room-list"],
-        ["click", { "index": 42 }, "Hinweise zur Vergabe", "rooms", "Vielleicht erklärt die Hilfe, wie man bucht.", "room-help"],
-        ["scroll", { "direction": "down", "amount": 220 }, "Raumvergabe", "room_help", "Ich suche auf der Hilfeseite nach einem Formular.", "policy"],
-        ["go_back", {}, "Zurück", "room_help", "Ich gehe zur Raumliste zurück."],
-        ["scroll", { "direction": "down", "amount": 240 }, "Lernräume", "rooms", "Ich suche erneut nach der Reservierung.", "room-list"],
-        ["click", { "index": 42 }, "Hinweise zur Vergabe", "rooms", "Ich öffne die Hinweise noch einmal.", "room-help"],
-        ["scroll", { "direction": "down", "amount": 220 }, "Raumvergabe", "room_help", "Ich versuche es am Ende der Seite.", "policy"],
-        ["go_back", {}, "Zurück", "room_help", "Ich kehre zur Raumliste zurück."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank"],
+        ["click", { "index": 6 }, "Lernräume", "home", "rooms"],
+        ["scroll", { "direction": "down", "amount": 240 }, "Lernräume", "rooms", "room-list"],
+        ["click", { "index": 42 }, "Hinweise zur Vergabe", "rooms", "room-help"],
+        ["scroll", { "direction": "down", "amount": 220 }, "Raumvergabe", "room_help", "policy"],
+        ["go_back", {}, "Zurück", "room_help"],
+        ["scroll", { "direction": "down", "amount": 240 }, "Lernräume", "rooms", "room-list"],
+        ["click", { "index": 42 }, "Hinweise zur Vergabe", "rooms", "room-help"],
+        ["scroll", { "direction": "down", "amount": 220 }, "Raumvergabe", "room_help", "policy"],
+        ["go_back", {}, "Zurück", "room_help"]
       ],
       "findings": [
         { "step": 5, "category": "element_missed", "explanation": "Die Hilfe erklärt die Vergabe am Schalter bereits oben auf der Seite.", "location": { "kind": "screenshot", "element": "policy" } },
-        { "step": 7, "category": "unnecessary_step", "explanation": "Der Agent wiederholt dieselbe Suche in der Raumübersicht.", "location": { "kind": "thought" } },
+        { "step": 7, "category": "unnecessary_step", "explanation": "Der Agent wiederholt dieselbe Suche in der Raumübersicht.", "location": { "kind": "tool_call", "callIndex": 0, "name": "scroll" } },
         { "step": 9, "category": "wrong_action", "explanation": "Erneutes Scrollen ändert die Vergaberegel nicht.", "location": { "kind": "tool_call", "callIndex": 0, "name": "scroll", "param": "amount" } }
       ]
     },
@@ -82,10 +82,10 @@
       "judgeExplanation": "Mittwoch, 16 Uhr, entspricht dem Veranstaltungskalender.",
       "human": "yes",
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank", "Ich öffne die Bibliothek."],
-        ["click", { "index": 8 }, "Veranstaltungen", "home", "Die Bibliothek hat einen Veranstaltungskalender.", "events"],
-        ["scroll", { "direction": "down", "amount": 180 }, "Kalender", "events", "Im Kalender steht Mittwoch, 16 Uhr.", "event-list"],
-        ["done", { "success": true, "text": "Die Vorlesestunde beginnt am Mittwoch um 16 Uhr." }, "Aufgabe erfüllt", "events", "Ich gebe die Uhrzeit an."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank"],
+        ["click", { "index": 8 }, "Veranstaltungen", "home", "events"],
+        ["scroll", { "direction": "down", "amount": 180 }, "Kalender", "events", "event-list"],
+        ["done", { "success": true, "text": "Die Vorlesestunde beginnt am Mittwoch um 16 Uhr." }, "Aufgabe erfüllt", "events"]
       ]
     },
     {
@@ -99,13 +99,13 @@
       "judgeExplanation": "Die Zweigstelle Lindenhof ist sonntags geöffnet.",
       "ratings": { "3": "questionable" },
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank", "Ich öffne die Bibliothek."],
-        ["click", { "index": 9 }, "Standorte", "home", "Ich öffne die Liste der Zweigstellen.", "branches"],
-        ["scroll", { "direction": "down", "amount": 320 }, "Öffnungszeiten", "branches", "Ich scrolle bis zu den Wochenendzeiten.", "branch-list"],
-        ["done", { "success": true, "text": "Lindenhof hat sonntags von 11 bis 15 Uhr geöffnet." }, "Aufgabe erfüllt", "branches", "Sonntags ist Lindenhof geöffnet."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test" }, "Bibliothekskatalog", "blank"],
+        ["click", { "index": 9 }, "Standorte", "home", "branches"],
+        ["scroll", { "direction": "down", "amount": 320 }, "Öffnungszeiten", "branches", "branch-list"],
+        ["done", { "success": true, "text": "Lindenhof hat sonntags von 11 bis 15 Uhr geöffnet." }, "Aufgabe erfüllt", "branches"]
       ],
       "findings": [
-        { "step": 3, "category": "unnecessary_step", "explanation": "Die Sonntagszeit ist schon in der Übersicht sichtbar.", "location": { "kind": "thought" } }
+        { "step": 3, "category": "unnecessary_step", "explanation": "Die Sonntagszeit ist schon in der Übersicht sichtbar.", "location": { "kind": "tool_call", "callIndex": 0, "name": "scroll" } }
       ]
     },
     {
@@ -118,9 +118,9 @@
       "judgeExplanation": "Im Kalender steht, dass für die Werkstatt eine Anmeldung nötig ist.",
       "human": "yes",
       "steps": [
-        ["navigate", { "url": "https://morgenstern-bibliothek.test/veranstaltungen" }, "Veranstaltungen", "blank", "Ich öffne den Veranstaltungskalender."],
-        ["scroll", { "direction": "down", "amount": 200 }, "Kalender", "events", "Ich lese die Hinweise zur Werkstatt.", "event-list"],
-        ["done", { "success": true, "text": "Ja, für die Sternkarten-Werkstatt ist eine Anmeldung erforderlich." }, "Aufgabe erfüllt", "events", "Der Kalender nennt eine Anmeldepflicht."]
+        ["navigate", { "url": "https://morgenstern-bibliothek.test/veranstaltungen" }, "Veranstaltungen", "blank"],
+        ["scroll", { "direction": "down", "amount": 200 }, "Kalender", "events", "event-list"],
+        ["done", { "success": true, "text": "Ja, für die Sternkarten-Werkstatt ist eine Anmeldung erforderlich." }, "Aufgabe erfüllt", "events"]
       ]
     }
   ]
