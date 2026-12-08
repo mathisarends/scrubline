@@ -298,11 +298,12 @@ section:last-of-type .run-row:last-child {
 }
 
 /* Skeletons */
+/* A soft highlight sweeps across placeholders while they load. */
 .skeleton {
   display: block;
   border-radius: var(--radius-xs);
-  background: var(--skeleton);
-  animation: pulse 1.4s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--skeleton) 30%, var(--skeleton-shine) 50%, var(--skeleton) 70%) 0 0 / 300% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
 }
 
 .skeleton--text {
@@ -313,9 +314,12 @@ section:last-of-type .run-row:last-child {
   height: 5px;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.5;
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
   }
 }
 

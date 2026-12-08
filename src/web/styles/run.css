@@ -429,9 +429,12 @@ button.trace__row:hover {
   gap: var(--space-3);
   width: 320px;
   padding: var(--space-3);
+  border: 1px solid var(--border-popover);
   border-radius: var(--radius-lg);
-  background: var(--bg-surface-raised);
+  background: var(--bg-popover);
   box-shadow: var(--shadow-popover);
+  -webkit-backdrop-filter: blur(16px) saturate(1.08);
+  backdrop-filter: blur(16px) saturate(1.08);
   animation: pop-in var(--duration-normal) var(--ease-out);
 }
 
