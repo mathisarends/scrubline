@@ -1,5 +1,5 @@
 import { Archive, Check, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, SquarePlay } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useHealth, useProjects } from "../api";
 import { useT } from "../i18n";
 import { useSidebarCollapsed, useTheme } from "../preferences";
@@ -12,12 +12,23 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
   const [collapsed, setCollapsed] = useSidebarCollapsed();
   const t = useT();
   useTheme();
+  const toggle = collapsed ? t.shell.expand : t.shell.collapse;
 
   return (
     <div className={`shell${collapsed ? " shell--collapsed" : ""}`}>
-      <Sidebar project={project} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+      <Sidebar project={project} />
       <div className="shell__main">
         <header className="topbar">
+          <button
+            type="button"
+            className="btn btn--ghost btn--icon btn--sm topbar__toggle"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={toggle}
+            aria-expanded={!collapsed}
+            title={toggle}
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
+          </button>
           <nav className="breadcrumb" aria-label={t.shell.breadcrumb}>
             {breadcrumb}
           </nav>
@@ -29,12 +40,11 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
   );
 }
 
-function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed: boolean; onToggle: () => void }) {
+function Sidebar({ project }: { project: string }) {
   const { pathname } = useLocation();
   const t = useT();
   const base = projectPath(project);
   const section = pathname.startsWith(`${base}/archive`) ? "archive" : pathname.startsWith(`${base}/settings`) ? "settings" : "runs";
-  const toggle = collapsed ? t.shell.expand : t.shell.collapse;
 
   return (
     <aside className="sidebar" aria-label={t.shell.navigation}>
@@ -62,10 +72,6 @@ function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed:
           <span className="sidebar__label">{t.shell.settings}</span>
         </Link>
         <HealthIndicator />
-        <button type="button" className="nav-item sidebar__collapse" onClick={onToggle} title={toggle}>
-          {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-          <span className="sidebar__label">{toggle}</span>
-        </button>
       </div>
     </aside>
   );
@@ -79,9 +85,7 @@ function ProjectSwitcher({ project }: { project: string }) {
   return (
     <div className="popover-anchor project-switcher" ref={popover.ref}>
       <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} title={t.shell.projectTitle(project)}>
-        <span className="project-card__avatar" aria-hidden>
-          {project.charAt(0).toUpperCase()}
-        </span>
+        <ProjectAvatar name={project} />
         <span className="project-card__text sidebar__label">
           <span className="project-card__caption">{t.shell.project}</span>
           <span className="project-card__name truncate">{project}</span>
@@ -105,9 +109,7 @@ function ProjectSwitcher({ project }: { project: string }) {
                   navigate(projectPath(p.name));
                 }}
               >
-                <span className="project-card__avatar project-card__avatar--sm" aria-hidden>
-                  {p.name.charAt(0).toUpperCase()}
-                </span>
+                <ProjectAvatar name={p.name} small />
                 <span className="truncate">{p.name}</span>
                 {p.name === project && <Check className="menu__check" aria-hidden />}
               </button>
@@ -116,6 +118,17 @@ function ProjectSwitcher({ project }: { project: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** A letter on a tint picked from the name, so projects are told apart at a glance. */
+function ProjectAvatar({ name, small = false }: { name: string; small?: boolean }) {
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return (
+    <span className={`project-card__avatar${small ? " project-card__avatar--sm" : ""}`} style={{ "--avatar-hue": hash % 360 } as CSSProperties} aria-hidden>
+      {name.charAt(0).toUpperCase()}
+    </span>
   );
 }
 
