@@ -4,6 +4,7 @@ import type { Action, Run, Step } from "../../shared/types";
 import { mediaSrc } from "../api";
 import { formatClock, formatNumber, stripScheme } from "../format";
 import { useT } from "../i18n";
+import { tip } from "../tooltip";
 import { actionAt, actionCaption, displaySegments, segmentAt, stepScreenshot, stepTimings, timeOrigin } from "./timeline";
 
 export interface PlayerHandle {
@@ -219,7 +220,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
   return (
     <section className="card player" aria-label="Aufnahme">
       <div className="player__bar">
-        <span className="player__url mono truncate" title={step?.pageUrl}>
+        <span className="player__url mono truncate" {...tip(step?.pageUrl)}>
           {step?.pageUrl ? stripScheme(step.pageUrl) : "–"}
         </span>
         <span className="player__where num">
@@ -272,7 +273,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
 
       <div className="player__controls">
         {hasVideo && (
-          <button type="button" className="player__play" onClick={toggle} aria-label={playing ? t.player.pause : t.player.play} title={`${playing ? t.player.pause : t.player.play} (${t.keys.space})`}>
+          <button type="button" className="player__play" onClick={toggle} aria-label={playing ? t.player.pause : t.player.play} {...tip(playing ? t.player.pause : t.player.play, [t.keys.space])}>
             {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
           </button>
         )}
@@ -286,14 +287,14 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
           {timing && ` · ${formatClock(timing.start)} – ${formatClock(timing.end)}`}
         </span>
         <div className="player__buttons">
-          <button type="button" className="btn btn--sm btn--icon" disabled={selected <= 1} onClick={() => onSelect(selected - 1, false)} aria-label={t.player.previousStep} title={`${t.player.previousStep} (↑)`}>
+          <button type="button" className="btn btn--sm btn--icon" disabled={selected <= 1} onClick={() => onSelect(selected - 1, false)} aria-label={t.player.previousStep} {...tip(t.player.previousStep, ["↑"])}>
             <ChevronLeft aria-hidden />
           </button>
-          <button type="button" className="btn btn--sm btn--icon" disabled={selected >= steps.length} onClick={() => onSelect(selected + 1, false)} aria-label={t.player.nextStep} title={`${t.player.nextStep} (↓)`}>
+          <button type="button" className="btn btn--sm btn--icon" disabled={selected >= steps.length} onClick={() => onSelect(selected + 1, false)} aria-label={t.player.nextStep} {...tip(t.player.nextStep, ["↓"])}>
             <ChevronRight aria-hidden />
           </button>
           {hasVideo && (
-            <button type="button" className="btn btn--sm player__speed num" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)} title={t.player.speed}>
+            <button type="button" className="btn btn--sm player__speed num" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)} {...tip(t.player.speed)}>
               {formatNumber(speed)}×
             </button>
           )}
@@ -330,7 +331,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
               style={{ left: `${(s.start / total) * 100}%`, width: `${((s.end - s.start) / total) * 100}%` }}
             >
               <span className="track__num">{i + 1}</span>
-              {marked.has(i + 1) && <span className="track__mark" title={t.player.marked} />}
+              {marked.has(i + 1) && <span className="track__mark" {...tip(t.player.marked)} />}
             </div>
           ))}
           {hasVideo && hover !== null && !scrubbing && <div className="track__ghost" style={{ left: `${(hover / total) * 100}%` }} aria-hidden />}

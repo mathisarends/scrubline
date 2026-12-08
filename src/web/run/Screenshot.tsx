@@ -5,6 +5,7 @@ import type { Action } from "../../shared/types";
 import { mediaSrc } from "../api";
 import { fileName } from "../format";
 import { useT, type Messages } from "../i18n";
+import { tip } from "../tooltip";
 import { highlightClass, MarkNumber, useMarking, type Highlight } from "./marking";
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -83,7 +84,7 @@ export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps
         {dragRect && <span className="shot__drag" style={rectStyle(dragRect)} />}
       </div>
       <figcaption className="shot__caption">
-        <span className="shot__file mono truncate" title={url}>
+        <span className="shot__file mono truncate" {...tip(url.startsWith("data:") ? null : url)}>
           {!failed && <Check aria-hidden />}
           {mediaName(url, t)}
         </span>
@@ -92,7 +93,7 @@ export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps
             {size.w} × {size.h}
           </span>
         )}
-        <button type="button" className="btn btn--sm btn--icon" onClick={() => setOpen(true)} aria-label={t.screenshot.enlargeLabel} title={t.screenshot.enlarge}>
+        <button type="button" className="btn btn--sm btn--icon" onClick={() => setOpen(true)} aria-label={t.screenshot.enlargeLabel} {...tip(t.screenshot.enlarge)}>
           <Maximize2 aria-hidden />
         </button>
       </figcaption>
@@ -110,7 +111,7 @@ function Overlays({ actions, highlights, hot }: { actions: Action[]; highlights:
       {actions
         .filter((a) => a.target)
         .map((a, i) => (
-          <span key={i} className="target-ring target-ring--sm" style={{ left: `${a.target!.x * 100}%`, top: `${a.target!.y * 100}%` }} title={`${a.name} ${a.targetLabel ?? ""}`} />
+          <span key={i} className="target-ring target-ring--sm" style={{ left: `${a.target!.x * 100}%`, top: `${a.target!.y * 100}%` }} {...tip(`${a.name} ${a.targetLabel ?? ""}`.trim())} />
         ))}
       {highlights.map((h) =>
         h.location.kind === "screenshot" ? (

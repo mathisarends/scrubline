@@ -2,6 +2,7 @@ import { Archive, ArchiveRestore, Check, CircleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunOutcome } from "../shared/summary";
 import { useT } from "./i18n";
+import { tip } from "./tooltip";
 
 const OUTCOME_TONES: Record<RunOutcome, string> = { success: "success", wrong: "danger", aborted: "warning" };
 
@@ -22,7 +23,7 @@ const KIND_LETTERS: Record<SpanKind, string> = { agent: "A", llm: "L", tool: "T"
 export function KindBadge({ kind, large = false }: { kind: SpanKind; large?: boolean }) {
   const t = useT();
   return (
-    <span className={`kind kind--${kind}${large ? " kind--lg" : ""}`} title={t.spanKind[kind]}>
+    <span className={`kind kind--${kind}${large ? " kind--lg" : ""}`} {...tip(t.spanKind[kind])}>
       {KIND_LETTERS[kind]}
     </span>
   );
@@ -98,7 +99,7 @@ export function ArchiveButton({ archived, onToggle }: { archived: boolean; onTog
   const Icon = archived ? ArchiveRestore : Archive;
   const action = archived ? t.archive.restore : t.archive.archive;
   return (
-    <button type="button" className="btn btn--sm btn--icon btn--ghost archive-button" aria-pressed={archived} aria-label={action} title={action} onClick={onToggle}>
+    <button type="button" className="btn btn--sm btn--icon btn--ghost archive-button" aria-pressed={archived} aria-label={action} {...tip(action)} onClick={onToggle}>
       <Icon aria-hidden />
     </button>
   );

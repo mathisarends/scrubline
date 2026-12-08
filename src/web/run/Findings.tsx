@@ -4,6 +4,7 @@ import { FINDING } from "../../shared/annotations";
 import type { Finding } from "../../shared/findings";
 import { formatInt } from "../format";
 import { annotationTexts, locationLabel, useT } from "../i18n";
+import { tip } from "../tooltip";
 import { useMarking, type Draft } from "./marking";
 
 interface FindingsCardProps {
@@ -60,7 +61,7 @@ export function FindingsCard({ findings, onToggleMarking, onHover, onDelete }: F
                 className="btn btn--sm btn--icon btn--ghost finding__delete"
                 onClick={() => onDelete(f)}
                 aria-label={t.findings.deleteLabel(f.number)}
-                title={t.common.delete}
+                {...tip(t.common.delete)}
                 disabled={f.id.startsWith("pending-")}
               >
                 <Trash2 aria-hidden />

@@ -4,6 +4,7 @@ import { useHealth, useProjects } from "../api";
 import { useT } from "../i18n";
 import { useSidebarCollapsed, useTheme } from "../preferences";
 import { Link, navigate, useLocation } from "../router";
+import { tip } from "../tooltip";
 import { Logo, usePopover } from "../ui";
 
 export const projectPath = (project: string) => `/projects/${encodeURIComponent(project)}`;
@@ -25,7 +26,7 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
             onClick={() => setCollapsed(!collapsed)}
             aria-label={toggle}
             aria-expanded={!collapsed}
-            title={toggle}
+            {...tip(toggle)}
           >
             {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
           </button>
@@ -43,6 +44,9 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
 function Sidebar({ project }: { project: string }) {
   const { pathname } = useLocation();
   const t = useT();
+  const [collapsed] = useSidebarCollapsed();
+  // Labels are hidden in the collapsed sidebar: tooltips name the icons there.
+  const label = (text: string) => (collapsed ? tip(text) : {});
   const base = projectPath(project);
   const section = pathname.startsWith(`${base}/archive`) ? "archive" : pathname.startsWith(`${base}/settings`) ? "settings" : "runs";
 
@@ -53,38 +57,38 @@ function Sidebar({ project }: { project: string }) {
         <span className="sidebar__label">scrubline</span>
       </div>
 
-      <ProjectSwitcher project={project} />
+      <ProjectSwitcher project={project} collapsed={collapsed} />
 
       <nav className="sidebar__nav">
-        <Link to={base} className="nav-item" aria-current={section === "runs" ? "page" : undefined} title={t.shell.runs}>
+        <Link to={base} className="nav-item" aria-current={section === "runs" ? "page" : undefined} {...label(t.shell.runs)}>
           <SquarePlay aria-hidden />
           <span className="sidebar__label">{t.shell.runs}</span>
         </Link>
-        <Link to={`${base}/archive`} className="nav-item" aria-current={section === "archive" ? "page" : undefined} title={t.shell.archive}>
+        <Link to={`${base}/archive`} className="nav-item" aria-current={section === "archive" ? "page" : undefined} {...label(t.shell.archive)}>
           <Archive aria-hidden />
           <span className="sidebar__label">{t.shell.archive}</span>
         </Link>
       </nav>
 
       <div className="sidebar__footer">
-        <Link to={`${base}/settings`} className="nav-item" aria-current={section === "settings" ? "page" : undefined} title={t.shell.settings}>
+        <Link to={`${base}/settings`} className="nav-item" aria-current={section === "settings" ? "page" : undefined} {...label(t.shell.settings)}>
           <SlidersHorizontal aria-hidden />
           <span className="sidebar__label">{t.shell.settings}</span>
         </Link>
-        <HealthIndicator />
+        <HealthIndicator collapsed={collapsed} />
       </div>
     </aside>
   );
 }
 
-function ProjectSwitcher({ project }: { project: string }) {
+function ProjectSwitcher({ project, collapsed }: { project: string; collapsed: boolean }) {
   const projects = useProjects();
   const popover = usePopover();
   const t = useT();
 
   return (
     <div className="popover-anchor project-switcher" ref={popover.ref}>
-      <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} title={t.shell.projectTitle(project)}>
+      <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} aria-label={t.shell.projectTitle(project)} {...(collapsed ? tip(t.shell.projectTitle(project)) : {})}>
         <ProjectAvatar name={project} />
         <span className="project-card__text sidebar__label">
           <span className="project-card__caption">{t.shell.project}</span>
@@ -132,17 +136,18 @@ function ProjectAvatar({ name, small = false }: { name: string; small?: boolean 
   );
 }
 
-function HealthIndicator() {
+function HealthIndicator({ collapsed }: { collapsed: boolean }) {
   const health = useHealth();
   const t = useT();
   const ok = health.data?.ok === true;
   const version = health.data?.version?.split(".").slice(0, 2).join(".");
   const backend = health.data?.backend ?? "Phoenix";
   const text = health.isLoading ? t.shell.checking(backend) : ok ? t.shell.connected(backend, version) : t.shell.unreachable(backend);
-  const title = ok ? text : (health.data?.error ?? health.error?.message ?? text);
+  // Collapsed, the tooltip carries the text; when down, it carries the error.
+  const detail = ok ? (collapsed ? text : null) : (health.data?.error ?? health.error?.message ?? (collapsed ? text : null));
 
   return (
-    <div className="health" data-state={health.isLoading ? "pending" : ok ? "ok" : "down"} title={title} role="status">
+    <div className="health" data-state={health.isLoading ? "pending" : ok ? "ok" : "down"} {...tip(detail)} role="status">
       <span className="health__dot" aria-hidden />
       <span className="sidebar__label truncate">{text}</span>
     </div>

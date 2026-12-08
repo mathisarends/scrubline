@@ -6,6 +6,7 @@ import { annotationTexts, LANGUAGES, useT } from "../i18n";
 import { DEFAULT_LOCALE, DEFAULT_THEME, useLocale, usePanelWidths, useSidebarCollapsed, useTheme, type ThemeSetting } from "../preferences";
 import { Link } from "../router";
 import { AppShell, projectPath } from "../shell/AppShell";
+import { tip } from "../tooltip";
 
 export function SettingsPage({ project }: { project: string }) {
   const t = useT();
@@ -68,7 +69,7 @@ function SettingsRow({ title, description, onReset, inline = false, compact = fa
         <div className="settings-row__title">
           <h3>{title}</h3>
           {onReset && (
-            <button type="button" className="settings-row__reset" onClick={onReset} title={t.settings.reset} aria-label={t.settings.reset}>
+            <button type="button" className="settings-row__reset" onClick={onReset} aria-label={t.settings.reset} {...tip(t.settings.reset)}>
               <Undo2 aria-hidden />
             </button>
           )}

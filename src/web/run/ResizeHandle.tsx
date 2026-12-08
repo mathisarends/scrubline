@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useT } from "../i18n";
+import { tip } from "../tooltip";
 
 interface ResizeHandleProps {
   label: string;
@@ -45,7 +46,7 @@ export function ResizeHandle({ label, panel, edge, min, max, onPreview, onCommit
       aria-valuenow={current}
       aria-valuemin={min}
       tabIndex={0}
-      title={t.run.resizeHint(label)}
+      {...tip(t.run.resizeHint(label))}
       className={`resize-handle ${className}${active ? " is-active" : ""}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return;

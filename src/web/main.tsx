@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { LocaleRoot } from "./i18n";
+import { TooltipLayer } from "./tooltip";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
@@ -21,7 +22,14 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <LocaleRoot>{(locale) => <App key={locale} />}</LocaleRoot>
+      <LocaleRoot>
+        {(locale) => (
+          <>
+            <App key={locale} />
+            <TooltipLayer />
+          </>
+        )}
+      </LocaleRoot>
     </QueryClientProvider>
   </StrictMode>,
 );

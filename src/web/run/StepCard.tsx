@@ -4,6 +4,7 @@ import { STEP_PLAUSIBILITY } from "../../shared/annotations";
 import type { Annotation, AnnotationInput, Step } from "../../shared/types";
 import { formatClock, formatDuration, formatInt, formatScore, prettyJson } from "../format";
 import { annotationTexts, useT } from "../i18n";
+import { tip } from "../tooltip";
 import { KindBadge } from "../ui";
 import { ContextView } from "./ContextView";
 import { useMarking } from "./marking";
@@ -56,11 +57,11 @@ export function StepCard({ step, steps, timings, annotations, tab, onTab, onTogg
         </div>
         <div className="step-card__end">
           {tokens?.prompt !== undefined && (
-            <span className="muted num step-card__tokens" title={t.step.tokensTitle}>
+            <span className="muted num step-card__tokens" {...tip(t.step.tokensTitle)}>
               {formatInt(tokens.prompt)} → {formatInt(tokens.completion ?? 0)} {t.run.tokens}
             </span>
           )}
-          <button type="button" className={`btn${marking.active ? " btn--mark" : ""}`} onClick={onToggleMarking} title={t.step.markTitle}>
+          <button type="button" className={`btn${marking.active ? " btn--mark" : ""}`} onClick={onToggleMarking} {...tip(t.step.markTitle, ["M"])}>
             <Pencil aria-hidden />
             {marking.active ? t.step.stopMarking : t.step.mark}
           </button>

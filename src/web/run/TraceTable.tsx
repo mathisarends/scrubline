@@ -2,6 +2,7 @@ import { Fragment, useMemo } from "react";
 import type { Run, Step } from "../../shared/types";
 import { formatDuration, formatInt, shortId } from "../format";
 import { useT } from "../i18n";
+import { tip } from "../tooltip";
 import { KindBadge } from "../ui";
 import { actionCaption } from "./timeline";
 
@@ -81,7 +82,7 @@ export function TraceTable({ run, steps, selected, ratings, findingCounts, onSel
                 <span className="trace__name trace__name--step" role="gridcell">
                   <KindBadge kind="llm" />
                   <strong>{t.step.title(step.index)}</strong>
-                  <span className="rating-dot" data-rating={ratings.get(step.spanId)} title={ratings.get(step.spanId) ? t.trace.rated : t.trace.unrated} />
+                  <span className="rating-dot" data-rating={ratings.get(step.spanId)} {...tip(ratings.get(step.spanId) ? t.trace.rated : t.trace.unrated)} />
                   {marks > 0 && <span className="mark-num mark-num--sm">{marks}</span>}
                 </span>
                 <span className="trace__lane" role="gridcell">

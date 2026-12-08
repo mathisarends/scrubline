@@ -5,6 +5,7 @@ import type { RunSummary } from "../../shared/summary";
 import type { Annotation, AnnotationInput } from "../../shared/types";
 import { formatDateTime, formatDuration, formatInt, formatTokens } from "../format";
 import { annotationTexts, useT } from "../i18n";
+import { tip } from "../tooltip";
 import { OutcomeBadge, usePopover } from "../ui";
 
 interface RunReviewProps {
@@ -77,7 +78,7 @@ function RunReview({ summary, runAnnotations, onRate }: RunReviewProps) {
             const texts = annotationTexts(t, def.name);
             return (
               <div key={def.name} className="run-review__row">
-                <p className="run-review__label" title={texts.description}>
+                <p className="run-review__label" {...tip(texts.description)}>
                   {texts.title}
                 </p>
                 <div className="segmented segmented--full">

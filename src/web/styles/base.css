@@ -725,3 +725,41 @@ svg.lucide {
   font-size: var(--text-xs);
   backdrop-filter: blur(12px);
 }
+
+/* --- Tooltip (see tooltip.tsx) ----------------------------------------------- */
+.tooltip {
+  position: fixed;
+  z-index: calc(var(--z-overlay) + 10);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 320px;
+  padding: 4px var(--space-2);
+  border: 1px solid var(--border-popover);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-raised);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  line-height: var(--leading-tight);
+  pointer-events: none;
+  animation: tooltip-in 120ms var(--ease-out);
+}
+
+.tooltip__keys {
+  display: inline-flex;
+  gap: 3px;
+  margin-right: -3px;
+}
+
+.tooltip .kbd {
+  min-width: 17px;
+  height: 17px;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
