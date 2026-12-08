@@ -2,7 +2,7 @@
   "name": "scrubline",
   "version": "0.1.0",
   "private": true,
-  "description": "Make browser-agent runs reviewable: steps, screenshots, video and human annotations on top of Arize Phoenix.",
+  "description": "Review AI agent traces, inspect model inputs and tool calls, and save human feedback to Arize Phoenix.",
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n server,web -c blue,magenta \"pnpm dev:server\" \"pnpm dev:web\"",

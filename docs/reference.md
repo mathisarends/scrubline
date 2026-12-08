@@ -43,7 +43,7 @@ The logic lives in `src/shared/summary.ts` and is shared by the server (run list
 
 ## Span conventions
 
-A run is one trace. Media never goes into a span: spans only carry URLs. Use `http(s)://` URLs, or `s3://` / `gs://` URLs that the server signs (see *Configuration*).
+A run is one trace. Screenshots, recordings, page URLs, and action targets are optional. When attaching media, store it separately and reference it by URL in the span. Use `http(s)://` URLs, or `s3://` / `gs://` URLs that the server signs (see *Configuration*).
 
 | What | Span | Attributes scrubline reads |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ How spans are read:
 - A tool span belongs to the step that is its ancestor. If it is a sibling instead (common with auto-instrumentors), it belongs to the latest step that started before it.
 - Agents that return actions as JSON text instead of tool calls (Browser Use style: `{"action": [{"click": {"index": 3}}]}`) work too.
 - Without `scrubline.page_url`, the URL comes from an `Aktuelle URL:` / `Current URL:` line in the step's last user message.
-- The context view expects one user message per step with the state (and screenshot), followed by the agent's answer. A state message is one that starts with a URL line; its `[n]` lines and "… N weitere" count as interactive elements.
+- To align context with the trace, record one user message per step with its input or state, followed by the agent's response. For browser state, start the message with a URL line. The context view counts its `[n]` lines and "… N weitere" as interactive elements.
 
 ## Architecture
 
