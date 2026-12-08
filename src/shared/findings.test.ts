@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectFindings, locationLabel, parseFindingLocation } from "./findings";
+import { collectFindings, parseFindingLocation } from "./findings";
 import type { Annotation, Step } from "./types";
 
 const step = (index: number): Step => ({
@@ -66,14 +66,11 @@ describe("collectFindings", () => {
       },
     });
 
-    expect(result.map((f) => [f.number, f.id, f.stepIndex, f.title])).toEqual([
-      [1, "a", 1, "Element übersehen"],
-      [2, "b", 1, "Sonstiges"],
-      [3, "c", 3, "Falsche Aktion"],
+    expect(result.map((f) => [f.number, f.id, f.stepIndex, f.category])).toEqual([
+      [1, "a", 1, "element_missed"],
+      [2, "b", 1, "other"],
+      [3, "c", 3, "wrong_action"],
     ]);
     expect(result[1]!.location).toEqual({ kind: "step" });
-    expect(locationLabel(result[0]!)).toBe("Step 1 · Screenshot");
-    expect(locationLabel({ ...result[2]!, location: { kind: "state", lines: [6, 11] } })).toBe("Step 3 · Zustand · Zeilen 6–11");
-    expect(locationLabel({ ...result[2]!, location: { kind: "tool_call", callIndex: 0, name: "scroll", param: "amount" } })).toBe("Step 3 · Tool-Call · amount");
   });
 });

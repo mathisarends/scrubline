@@ -105,10 +105,8 @@
 }
 
 /* --- 2. Semantic tokens: dark (default) ------------------------------- */
-/* .theme-scope renders a part of the page in a fixed theme (settings previews). */
 :root,
-:root[data-theme="dark"],
-.theme-scope[data-theme="dark"] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 
   --bg-app: var(--p-gray-950);
@@ -193,8 +191,7 @@
 }
 
 /* --- Light theme --------------------------------------------------------- */
-:root[data-theme="light"],
-.theme-scope[data-theme="light"] {
+:root[data-theme="light"] {
   color-scheme: light;
 
   --bg-app: var(--p-gray-25);

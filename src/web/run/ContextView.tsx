@@ -2,7 +2,8 @@ import { ArrowRight, ChevronDown, ChevronRight, Crosshair } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { FindingLocation } from "../../shared/findings";
 import type { Message, Step } from "../../shared/types";
-import { formatClock, formatInt, plural } from "../format";
+import { formatClock } from "../format";
+import { useT } from "../i18n";
 import { countElements, estimateTokens, groupHistory, imagesOf, isStateText, textOf, type HistoryGroup } from "./history";
 import { highlightsFor, useMarking } from "./marking";
 import { Response } from "./Response";
@@ -21,20 +22,18 @@ interface ContextViewProps {
 export function ContextView({ step, steps, timings, onSelectStep }: ContextViewProps) {
   const history = useMemo(() => groupHistory(step), [step]);
   const marking = useMarking();
+  const t = useT();
 
   return (
     <div className="context">
       <p className="context__intro">
-        <strong>Was der Agent in Step {step.index} gesehen hat</strong>
+        <strong>{t.context.title(step.index)}</strong>
         <span className="muted">
-          {plural(history.messageCount, "Nachricht", "Nachrichten")} · {plural(history.screenshotCount, "Screenshot", "Screenshots")}
+          {t.context.messages(history.messageCount)} · {t.context.screenshots(history.screenshotCount)}
         </span>
       </p>
       {marking.active && !history.aligned && (
-        <p className="context__note">
-          Die Nachrichten dieses Steps lassen sich nicht eindeutig den Steps zuordnen. Markiere hier den ganzen Step über den Kopf der Karte oder wechsle zu einem anderen
-          Step.
-        </p>
+        <p className="context__note">{t.context.unaligned}</p>
       )}
 
       <ol className="context__timeline">
@@ -46,7 +45,7 @@ export function ContextView({ step, steps, timings, onSelectStep }: ContextViewP
             <span className="ctx-item__badge">{m.role === "user" ? "U" : m.role.charAt(0).toUpperCase()}</span>
             <div className="ctx-item__body">
               <p className="ctx-item__head">
-                <strong>{i === 0 && m.role === "user" ? "Aufgabe" : "Nachricht"}</strong>
+                <strong>{i === 0 && m.role === "user" ? t.context.task : t.context.message}</strong>
                 <span className="muted">{m.role}</span>
               </p>
               <p className="ctx-text">{textOf(m)}</p>
@@ -73,16 +72,15 @@ export function ContextView({ step, steps, timings, onSelectStep }: ContextViewP
 
 function SystemPrompt({ message }: { message: Message }) {
   const [open, setOpen] = useState(false);
+  const t = useT();
   const text = textOf(message);
   return (
     <li className="ctx-item">
       <span className="ctx-item__badge">S</span>
       <div className="ctx-item__body">
         <button type="button" className="ctx-item__head ctx-item__toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-          <strong>System-Prompt</strong>
-          <span className="muted">
-            system · ≈ {formatInt(estimateTokens(text))} Tokens
-          </span>
+          <strong>{t.context.systemPrompt}</strong>
+          <span className="muted">system · {t.context.approxTokens(estimateTokens(text))}</span>
           {open ? <ChevronDown aria-hidden /> : <ChevronRight aria-hidden />}
         </button>
         {open && <pre className="ctx-pre">{text}</pre>}
@@ -102,6 +100,7 @@ interface GroupItemProps {
 
 function GroupItem({ group, owner, timing, isCurrent, onSelectStep }: GroupItemProps) {
   const marking = useMarking();
+  const t = useT();
   const highlights = owner ? highlightsFor(marking, owner.index) : [];
   const saved = owner ? (marking.byStep.get(owner.index)?.length ?? 0) : 0;
   const images = imagesOf(group.inputs);
@@ -116,20 +115,20 @@ function GroupItem({ group, owner, timing, isCurrent, onSelectStep }: GroupItemP
       <span className="ctx-item__badge ctx-item__badge--num">{group.number}</span>
       <div className="ctx-item__body">
         <div className="ctx-group__head">
-          <strong>Step {group.number}</strong>
+          <strong>{t.step.title(group.number)}</strong>
           {timing && <span className="muted num">{formatClock(timing.start)}</span>}
-          {saved > 0 && <span className="mark-pill">{saved === 1 ? "1 Markierung" : `${saved} Markierungen`}</span>}
+          {saved > 0 && <span className="mark-pill">{t.findings.count(saved)}</span>}
           {canMark && (
             <button type="button" className="btn btn--sm btn--ghost ctx-group__mark" onClick={(e) => mark!({ kind: "step" }, { x: e.clientX, y: e.clientY })}>
-              <Crosshair aria-hidden /> Ganzen Step markieren
+              <Crosshair aria-hidden /> {t.context.markStep}
             </button>
           )}
           {owner && !isCurrent && (
             <button type="button" className="ctx-group__goto" onClick={() => onSelectStep(owner.index)}>
-              Zu Step {owner.index} <ArrowRight aria-hidden />
+              {t.context.goTo(owner.index)} <ArrowRight aria-hidden />
             </button>
           )}
-          {isCurrent && <span className="ctx-group__current">dieser Step</span>}
+          {isCurrent && <span className="ctx-group__current">{t.context.current}</span>}
         </div>
 
         <div className={`ctx-group__grid${images.length ? "" : " ctx-group__grid--text"}`}>
@@ -156,7 +155,7 @@ function GroupItem({ group, owner, timing, isCurrent, onSelectStep }: GroupItemP
                 <div key={i} className="ctx-msg">
                   <p className="ctx-msg__head">
                     <strong>{m.role}</strong>
-                    <span className="muted">{state ? `Browser-Zustand · ${elements ? `${formatInt(elements)} interaktive Elemente` : "keine Elemente"}` : "Nachricht"}</span>
+                    <span className="muted">{state ? t.context.state(elements) : t.context.message}</span>
                   </p>
                   {state ? (
                     <StateBlock
@@ -174,7 +173,7 @@ function GroupItem({ group, owner, timing, isCurrent, onSelectStep }: GroupItemP
               <div className="ctx-msg">
                 <p className="ctx-msg__head">
                   <strong>assistant</strong>
-                  <span className="muted">Antwort aus Step {group.number}</span>
+                  <span className="muted">{t.context.responseFrom(group.number)}</span>
                 </p>
                 <Response message={group.response} highlights={highlights} onMark={mark} />
               </div>
@@ -183,7 +182,7 @@ function GroupItem({ group, owner, timing, isCurrent, onSelectStep }: GroupItemP
               <div key={`r${i}`} className="ctx-msg">
                 <p className="ctx-msg__head">
                   <strong>{m.role}</strong>
-                  <span className="muted">{m.role === "tool" ? "Ergebnis" : "Nachricht"}</span>
+                  <span className="muted">{m.role === "tool" ? t.context.result : t.context.message}</span>
                 </p>
                 <p className="ctx-text ctx-text--boxed mono">{textOf(m)}</p>
               </div>

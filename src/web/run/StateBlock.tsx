@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useT } from "../i18n";
 import { highlightClass, MarkNumber, useMarking, type Highlight } from "./marking";
 
 const COLLAPSED_LINES = 5;
@@ -15,6 +16,7 @@ interface StateBlockProps {
 export function StateBlock({ text, highlights, onMark }: StateBlockProps) {
   const lines = text.split("\n");
   const marking = useMarking();
+  const t = useT();
   const ranges = highlights.flatMap((h) => (h.location.kind === "state" ? [{ h, from: h.location.lines[0], to: h.location.lines[1] }] : []));
   const needsAll = ranges.some((r) => r.to > COLLAPSED_LINES);
   const [expanded, setExpanded] = useState(needsAll);
@@ -80,11 +82,11 @@ export function StateBlock({ text, highlights, onMark }: StateBlockProps) {
         <button type="button" className="state-block__toggle" onClick={() => setExpanded(!expanded)}>
           {expanded ? (
             <>
-              Einklappen <ChevronUp aria-hidden />
+              {t.context.collapse} <ChevronUp aria-hidden />
             </>
           ) : (
             <>
-              Alle {lines.length} Zeilen anzeigen <ChevronDown aria-hidden />
+              {t.context.showLines(lines.length)} <ChevronDown aria-hidden />
             </>
           )}
         </button>

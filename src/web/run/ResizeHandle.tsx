@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useT } from "../i18n";
 
 interface ResizeHandleProps {
   label: string;
@@ -18,6 +19,7 @@ interface ResizeHandleProps {
 
 /** A vertical splitter between two panels: drag, arrow keys (Shift: bigger steps), double-click resets. */
 export function ResizeHandle({ label, panel, edge, min, max, onPreview, onCommit, className = "" }: ResizeHandleProps) {
+  const t = useT();
   const drag = useRef<{ x: number; start: number; width: number } | null>(null);
   const [active, setActive] = useState(false);
   const current = usePanelWidth(panel);
@@ -43,7 +45,7 @@ export function ResizeHandle({ label, panel, edge, min, max, onPreview, onCommit
       aria-valuenow={current}
       aria-valuemin={min}
       tabIndex={0}
-      title={`${label}: ziehen, Doppelklick setzt zurück`}
+      title={t.run.resizeHint(label)}
       className={`resize-handle ${className}${active ? " is-active" : ""}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return;

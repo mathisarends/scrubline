@@ -1,25 +1,14 @@
-import { Check, Columns3, Keyboard, Monitor, Moon, Palette, Plug, RotateCcw, Sun, Tags, type LucideIcon } from "lucide-react";
-import { Fragment, useEffect, useState, type ReactNode } from "react";
-import { ANNOTATION_DEFINITIONS, STEP_PLAUSIBILITY, type AnnotationDefinition } from "../../shared/annotations";
-import { useConfig, useHealth, useProjects } from "../api";
-import { formatScore, plural } from "../format";
-import { usePanelWidths, useSidebarCollapsed, useTheme, type ThemeSetting } from "../preferences";
+import { ChevronDown, Undo2 } from "lucide-react";
+import { Fragment, type ReactNode } from "react";
+import { STEP_PLAUSIBILITY } from "../../shared/annotations";
+import { useConfig, useHealth } from "../api";
+import { annotationTexts, LANGUAGES, useT } from "../i18n";
+import { DEFAULT_LOCALE, DEFAULT_THEME, useLocale, usePanelWidths, useSidebarCollapsed, useTheme, type ThemeSetting } from "../preferences";
 import { Link } from "../router";
 import { AppShell, projectPath } from "../shell/AppShell";
 
-const SECTIONS: { id: string; title: string; icon: LucideIcon }[] = [
-  { id: "darstellung", title: "Darstellung", icon: Palette },
-  { id: "run-ansicht", title: "Run-Ansicht", icon: Columns3 },
-  { id: "tastenkuerzel", title: "Tastenkürzel", icon: Keyboard },
-  { id: "bewertungen", title: "Bewertungen", icon: Tags },
-  { id: "verbindung", title: "Verbindung", icon: Plug },
-];
-
-const SECTION_IDS = SECTIONS.map((s) => s.id);
-
 export function SettingsPage({ project }: { project: string }) {
-  const active = useActiveSection(SECTION_IDS);
-
+  const t = useT();
   return (
     <AppShell
       project={project}
@@ -27,198 +16,82 @@ export function SettingsPage({ project }: { project: string }) {
         <>
           <Link to={projectPath(project)}>{project}</Link>
           <span className="breadcrumb__sep">/</span>
-          <span className="breadcrumb__current">Einstellungen</span>
+          <span className="breadcrumb__current">{t.settings.title}</span>
         </>
       }
     >
       <div className="settings">
-        <nav className="settings__toc" aria-label="Abschnitte">
-          {SECTIONS.map(({ id, title, icon: Icon }) => (
-            <a
-              key={id}
-              href={`#${id}`}
-              className="settings__toc-item"
-              aria-current={active === id ? "true" : undefined}
-              onClick={(e) => {
-                e.preventDefault();
-                document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-            >
-              <Icon aria-hidden />
-              {title}
-            </a>
-          ))}
-        </nav>
-
-        <div className="settings__body">
-          <header className="settings__intro">
-            <h1 className="page-title">Einstellungen</h1>
-            <p className="muted">Darstellung und Layout gelten für diesen Browser. Bewertungen und Markierungen liegen in Phoenix.</p>
-          </header>
-          <AppearanceSection />
-          <RunViewSection />
-          <ShortcutsSection />
-          <AnnotationsSection />
-          <ConnectionSection />
-        </div>
+        <header className="settings__header">
+          <h1 className="page-title">{t.settings.title}</h1>
+          <p className="muted">{t.settings.intro}</p>
+        </header>
+        <GeneralSection />
+        <RunViewSection />
+        <ShortcutsSection />
+        <ConnectionSection />
       </div>
     </AppShell>
   );
 }
 
-/** The section whose heading was scrolled past last; the last one at the bottom of the page. */
-function useActiveSection(ids: string[]): string {
-  const [active, setActive] = useState(ids[0]!);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
-      let current = ids[0]!;
-      for (const id of ids) {
-        const top = document.getElementById(id)?.getBoundingClientRect().top ?? Infinity;
-        if (top <= 140) current = id;
-      }
-      setActive(atBottom ? ids.at(-1)! : current);
-    };
-    const onScroll = () => {
-      frame ||= requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
-  }, [ids]);
-  return active;
-}
+/* --- Layout primitives ------------------------------------------------------ */
 
-function Section({ id, title, description, children }: { id: string; title: string; description: ReactNode; children: ReactNode }) {
-  const Icon = SECTIONS.find((s) => s.id === id)!.icon;
+function SettingsSection({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section id={id} className="settings-section" aria-labelledby={`${id}-title`}>
+    <section className="settings-section">
       <header className="settings-section__header">
-        <h2 id={`${id}-title`} className="settings-section__title">
-          <Icon aria-hidden />
-          {title}
-        </h2>
-        <p className="muted">{description}</p>
+        <h2 className="settings-section__title">{title}</h2>
+        {description && <p className="settings-section__description">{description}</p>}
       </header>
-      {children}
+      <div className="settings-group">{children}</div>
     </section>
   );
 }
 
-function Row({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
+interface SettingsRowProps {
+  title: ReactNode;
+  description?: ReactNode;
+  /** Shown next to the title while the value differs from its default. */
+  onReset?: (() => void) | undefined;
+  /** Keeps a small control next to the text on narrow screens. */
+  inline?: boolean;
+  /** Tighter row for lists (keyboard shortcuts); implies inline. */
+  compact?: boolean;
+  children?: ReactNode;
+}
+
+function SettingsRow({ title, description, onReset, inline = false, compact = false, children }: SettingsRowProps) {
+  const t = useT();
   return (
-    <div className="settings-row">
+    <div className={`settings-row${inline || compact ? " settings-row--inline" : ""}${compact ? " settings-row--compact" : ""}`}>
       <div className="settings-row__text">
-        <p className="settings-row__title">{title}</p>
+        <div className="settings-row__title">
+          <h3>{title}</h3>
+          {onReset && (
+            <button type="button" className="settings-row__reset" onClick={onReset} title={t.settings.reset} aria-label={t.settings.reset}>
+              <Undo2 aria-hidden />
+            </button>
+          )}
+        </div>
         {description && <p className="settings-row__description">{description}</p>}
       </div>
-      <div className="settings-row__control">{children}</div>
+      {children && <div className="settings-row__control">{children}</div>}
     </div>
   );
 }
 
-/* --- Darstellung ----------------------------------------------------------- */
-
-const THEMES: { value: ThemeSetting; title: string; description: string; icon: LucideIcon }[] = [
-  { value: "dark", title: "Dunkel", description: "Für lange Review-Sessions", icon: Moon },
-  { value: "light", title: "Hell", description: "Für helle Umgebungen", icon: Sun },
-  { value: "system", title: "System", description: "Folgt dem Betriebssystem", icon: Monitor },
-];
-
-function AppearanceSection() {
-  const [theme, setTheme] = useTheme();
+function Select<T extends string>({ value, options, label, onChange }: { value: T; options: { value: T; title: string }[]; label: string; onChange: (value: T) => void }) {
   return (
-    <Section id="darstellung" title="Darstellung" description="Das Farbschema der Oberfläche. Screenshots und Video bleiben unverändert.">
-      <div className="theme-cards" role="radiogroup" aria-label="Farbschema">
-        {THEMES.map(({ value, title, description, icon: Icon }) => (
-          <button key={value} type="button" role="radio" aria-checked={theme === value} className="theme-card" onClick={() => setTheme(value)}>
-            <span className="theme-card__preview">
-              {value === "system" ? (
-                <>
-                  <ThemePreview theme="dark" />
-                  <ThemePreview theme="light" className="theme-preview--right" />
-                </>
-              ) : (
-                <ThemePreview theme={value} />
-              )}
-            </span>
-            <span className="theme-card__label">
-              <Icon aria-hidden />
-              <span>
-                <strong>{title}</strong>
-                <span className="theme-card__description">{description}</span>
-              </span>
-              {theme === value && <Check className="theme-card__check" aria-hidden />}
-            </span>
-          </button>
+    <span className="settings-select">
+      <select className="select" value={value} aria-label={label} onChange={(e) => onChange(e.target.value as T)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.title}
+          </option>
         ))}
-      </div>
-    </Section>
-  );
-}
-
-/** A miniature run list, drawn with the real tokens of the given theme. */
-function ThemePreview({ theme, className = "" }: { theme: "dark" | "light"; className?: string }) {
-  const rows: { tone: string; segments: number[] }[] = [
-    { tone: "success", segments: [3, 2, 4, 2, 3] },
-    { tone: "danger", segments: [2, 3, 2, 4, 1] },
-    { tone: "warning", segments: [4, 2, 3, 2, 2] },
-  ];
-  return (
-    <span className={`theme-scope theme-preview ${className}`} data-theme={theme} aria-hidden>
-      <span className="theme-preview__sidebar">
-        <span className="theme-preview__brand" />
-        <span className="theme-preview__nav is-active" />
-        <span className="theme-preview__nav" />
-      </span>
-      <span className="theme-preview__main">
-        <span className="theme-preview__title" />
-        <span className="theme-preview__card">
-          {rows.map((row) => (
-            <span key={row.tone} className="theme-preview__row">
-              <span className={`theme-preview__badge theme-preview__badge--${row.tone}`} />
-              <span className="theme-preview__bar">
-                {row.segments.map((grow, i) => (
-                  <span key={i} style={{ flexGrow: grow }} data-last={row.tone !== "success" && i === row.segments.length - 1 ? "" : undefined} />
-                ))}
-              </span>
-            </span>
-          ))}
-        </span>
-      </span>
+      </select>
+      <ChevronDown aria-hidden />
     </span>
-  );
-}
-
-/* --- Run-Ansicht ------------------------------------------------------------- */
-
-function RunViewSection() {
-  const [panels, setPanels] = usePanelWidths();
-  const [collapsed, setCollapsed] = useSidebarCollapsed();
-  const custom = [panels.trace && `Trace ${panels.trace} px`, panels.step && `Step-Karte ${panels.step} px`].filter(Boolean);
-
-  return (
-    <Section id="run-ansicht" title="Run-Ansicht" description="Ab 1360 px Seitenbreite zeigt die Run-Seite Trace, Video und Step-Karte nebeneinander, darunter zwei Spalten.">
-      <div className="card settings-card">
-        <Row title="Spaltenbreiten" description="Trace- und Step-Spalte lassen sich auf der Run-Seite am Rand ziehen. Doppelklick auf den Rand setzt eine Spalte zurück.">
-          <span className={`settings-value${custom.length ? "" : " muted"}`}>{custom.length ? custom.join(" · ") : "Standard"}</span>
-          <button type="button" className="btn btn--sm" disabled={!custom.length} onClick={() => setPanels({})}>
-            <RotateCcw aria-hidden />
-            Zurücksetzen
-          </button>
-        </Row>
-        <Row title="Seitenleiste einklappen" description="Nur Symbole in der Navigation; mehr Platz für Video und Kontext.">
-          <Switch checked={collapsed} onChange={setCollapsed} label="Seitenleiste einklappen" />
-        </Row>
-      </div>
-    </Section>
   );
 }
 
@@ -230,144 +103,109 @@ function Switch({ checked, onChange, label }: { checked: boolean; onChange: (val
   );
 }
 
-/* --- Tastenkürzel ------------------------------------------------------------ */
+/* --- Sections ------------------------------------------------------------------ */
 
-type Shortcut = { keys: string[][]; action: string };
+const THEMES: ThemeSetting[] = ["system", "light", "dark"];
 
-const SHORTCUTS: { title: string; hint?: string; items: Shortcut[] }[] = [
-  {
-    title: "Run-Seite",
-    items: [
-      { keys: [["↑"], ["↓"]], action: "Vorheriger / nächster Step (auch ← → oder J K)" },
-      { keys: [["Leertaste"]], action: "Abspielen / Pause" },
-      { keys: [["R"]], action: "Aktuellen Step erneut abspielen" },
-      { keys: [["M"]], action: "Markier-Modus an / aus" },
-      { keys: [["1"], ["2"], ["3"]], action: `Step bewerten: ${STEP_PLAUSIBILITY.values.map((v) => v.title).join(" / ")}` },
-      { keys: [["Esc"]], action: "Markierung verwerfen, dann Markier-Modus beenden" },
-      { keys: [["Strg", "Enter"]], action: "Markierung speichern" },
-    ],
-  },
-  {
-    title: "Zeitleiste",
-    hint: "mit Fokus",
-    items: [
-      { keys: [["←"], ["→"]], action: "1 Sekunde zurück / vor" },
-      { keys: [["Shift", "←"], ["Shift", "→"]], action: "5 Sekunden zurück / vor" },
-      { keys: [["Pos1"], ["Ende"]], action: "Anfang / Ende" },
-    ],
-  },
-  {
-    title: "Spaltenrand",
-    hint: "mit Fokus",
-    items: [
-      { keys: [["←"], ["→"]], action: "Spalte schmaler / breiter (mit Shift in großen Schritten)" },
-    ],
-  },
-];
+function GeneralSection() {
+  const t = useT();
+  const [locale, setLocale] = useLocale();
+  const [theme, setTheme] = useTheme();
+
+  return (
+    <SettingsSection title={t.settings.general}>
+      <SettingsRow title={t.settings.language} description={t.settings.languageDescription} onReset={locale !== DEFAULT_LOCALE ? () => setLocale(DEFAULT_LOCALE) : undefined}>
+        <Select value={locale} options={LANGUAGES} label={t.settings.language} onChange={setLocale} />
+      </SettingsRow>
+      <SettingsRow title={t.settings.theme} description={t.settings.themeDescription} onReset={theme !== DEFAULT_THEME ? () => setTheme(DEFAULT_THEME) : undefined}>
+        <Select value={theme} options={THEMES.map((value) => ({ value, title: t.settings.themes[value] }))} label={t.settings.theme} onChange={setTheme} />
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
+
+function RunViewSection() {
+  const t = useT();
+  const [panels, setPanels] = usePanelWidths();
+  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const custom = panels.trace !== undefined || panels.step !== undefined;
+
+  return (
+    <SettingsSection title={t.settings.runView} description={t.settings.runViewDescription}>
+      <SettingsRow title={t.settings.columns} description={t.settings.columnsDescription} onReset={custom ? () => setPanels({}) : undefined}>
+        <span className={`settings-value num${custom ? "" : " muted"}`}>{custom ? t.settings.columnsCustom(panels.trace, panels.step) : t.settings.columnsDefault}</span>
+      </SettingsRow>
+      <SettingsRow title={t.settings.sidebar} description={t.settings.sidebarDescription} onReset={collapsed ? () => setCollapsed(false) : undefined} inline>
+        <Switch checked={collapsed} onChange={setCollapsed} label={t.settings.sidebar} />
+      </SettingsRow>
+    </SettingsSection>
+  );
+}
 
 function ShortcutsSection() {
+  const t = useT();
+  const s = t.settings.shortcut;
+  const k = t.keys;
+  const ratings = annotationTexts(t, STEP_PLAUSIBILITY.name).values;
+
+  /** Each entry: alternative key combinations, each a list of keys pressed together. */
+  const rows: { action: string; hint?: string; keys: string[][] }[] = [
+    { action: s.step, hint: s.stepAlt, keys: [["↑"], ["↓"]] },
+    { action: s.play, keys: [[k.space]] },
+    { action: s.replay, keys: [["R"]] },
+    { action: s.mark, keys: [["M"]] },
+    { action: s.rate(STEP_PLAUSIBILITY.values.map((v) => ratings[v.label] ?? v.label)), keys: [["1"], ["2"], ["3"]] },
+    { action: s.escape, keys: [[k.esc]] },
+    { action: s.saveFinding, keys: [[k.ctrl, k.enter]] },
+    { action: s.seek, hint: t.settings.timelineFocused, keys: [["←"], ["→"]] },
+    { action: s.seekFar, hint: t.settings.timelineFocused, keys: [[k.shift, "←"], [k.shift, "→"]] },
+    { action: s.ends, hint: t.settings.timelineFocused, keys: [[k.home], [k.end]] },
+    { action: s.resize, hint: t.settings.edgeFocused, keys: [["←"], ["→"]] },
+  ];
+
   return (
-    <Section id="tastenkuerzel" title="Tastenkürzel" description="Gelten auf der Run-Seite, solange kein Eingabefeld den Fokus hat.">
-      <div className="card settings-card">
-        {SHORTCUTS.map((group) => (
-          <div key={group.title} className="shortcut-group">
-            <p className="shortcut-group__title">
-              {group.title}
-              {group.hint && <span className="muted"> · {group.hint}</span>}
-            </p>
-            <dl className="shortcut-list">
-              {group.items.map((item) => (
-                <Fragment key={item.action}>
-                  <dt>
-                    {item.keys.map((combo, i) => (
-                      <span key={i} className="shortcut-combo">
-                        {combo.map((key, k) => (
-                          <Fragment key={key}>
-                            {k > 0 && <span className="muted">+</span>}
-                            <kbd className="kbd">{key}</kbd>
-                          </Fragment>
-                        ))}
-                      </span>
-                    ))}
-                  </dt>
-                  <dd>{item.action}</dd>
-                </Fragment>
-              ))}
-            </dl>
-          </div>
-        ))}
-      </div>
-    </Section>
+    <SettingsSection title={t.settings.shortcuts} description={t.settings.shortcutsDescription}>
+      {rows.map((row) => (
+        <SettingsRow key={row.action} title={row.action} description={row.hint} compact>
+          <span className="shortcut">
+            {row.keys.map((combo, i) => (
+              <span key={i} className="shortcut__combo">
+                {combo.map((key, j) => (
+                  <Fragment key={j}>
+                    {j > 0 && <span className="shortcut__plus">+</span>}
+                    <kbd className="kbd">{key}</kbd>
+                  </Fragment>
+                ))}
+              </span>
+            ))}
+          </span>
+        </SettingsRow>
+      ))}
+    </SettingsSection>
   );
 }
-
-/* --- Bewertungen ------------------------------------------------------------- */
-
-const KIND_HINTS: Record<AnnotationDefinition["kind"], string> = {
-  rating: "Ein Urteil pro Ziel, ein neues ersetzt das alte",
-  finding: "Beliebig viele pro Step, mit Ort und Kommentar",
-  flag: "Zustand, über die Run-Liste gesetzt",
-};
-
-function AnnotationsSection() {
-  return (
-    <Section
-      id="bewertungen"
-      title="Bewertungen"
-      description="Diese Annotationen schreibt scrubline nach Phoenix. Die Namen sind fest, damit Werte über Runs und Exporte vergleichbar bleiben."
-    >
-      <div className="card settings-card">
-        {ANNOTATION_DEFINITIONS.map((def) => (
-          <div key={def.name} className="annotation-def">
-            <div className="annotation-def__head">
-              <strong>{def.title}</strong>
-              <span className="annotation-def__level">{def.level === "step" ? "Step" : "Run"}</span>
-              <code className="mono annotation-def__name">{def.name}</code>
-            </div>
-            <p className="annotation-def__description">
-              {def.description} <span className="muted">{KIND_HINTS[def.kind]}.</span>
-            </p>
-            <div className="annotation-def__values">
-              {def.values.map((v) => (
-                <span key={v.label} className="value-chip" title={v.label}>
-                  {v.title}
-                  {v.score !== null && <span className="value-chip__score num">{formatScore(v.score)}</span>}
-                </span>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/* --- Verbindung -------------------------------------------------------------- */
 
 function ConnectionSection() {
+  const t = useT();
   const health = useHealth();
   const config = useConfig();
-  const projects = useProjects();
   const ok = health.data?.ok === true;
   const state = health.isLoading ? "pending" : ok ? "ok" : "down";
   const backend = health.data?.backend ?? "Phoenix";
+  const status = state === "pending" ? t.settings.checking : ok ? t.settings.connected : t.settings.unreachable;
 
   return (
-    <Section id="verbindung" title="Verbindung" description="Der Browser spricht nur mit dem scrubline-Server; der API-Schlüssel für Phoenix bleibt dort.">
-      <div className="card settings-card">
-        <Row title={backend} description={ok ? "Traces und Annotationen werden live gelesen und geschrieben." : (health.data?.error ?? health.error?.message ?? "Verbindung wird geprüft.")}>
-          <span className="status-pill" data-state={state}>
-            <span className="status-pill__dot" aria-hidden />
-            {state === "pending" ? "Prüfe …" : ok ? `Verbunden${health.data?.version ? ` · ${health.data.version}` : ""}` : "Nicht erreichbar"}
-          </span>
-        </Row>
-        <Row title="Standard-Projekt" description="Öffnet sich beim Start von scrubline. Festgelegt über PHOENIX_PROJECT_NAME auf dem Server.">
-          <span className="settings-value mono">{config.data?.defaultProject ?? "–"}</span>
-        </Row>
-        <Row title="Projekte" description="Alle Projekte in Phoenix; wechseln über die Projektauswahl in der Seitenleiste.">
-          <span className="settings-value">{projects.data ? plural(projects.data.length, "Projekt", "Projekte") : "–"}</span>
-        </Row>
-      </div>
-    </Section>
+    <SettingsSection title={t.settings.connection} description={t.settings.connectionDescription}>
+      <SettingsRow title={backend} description={ok || state === "pending" ? t.settings.live : (health.data?.error ?? health.error?.message)}>
+        <span className="status-pill" data-state={state}>
+          <span className="status-pill__dot" aria-hidden />
+          {status}
+          {ok && health.data?.version && <span className="status-pill__version num">{health.data.version}</span>}
+        </span>
+      </SettingsRow>
+      <SettingsRow title={t.settings.defaultProject} description={t.settings.defaultProjectDescription}>
+        <span className="settings-value mono">{config.data?.defaultProject ?? "–"}</span>
+      </SettingsRow>
+    </SettingsSection>
   );
 }

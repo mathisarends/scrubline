@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { FINDING } from "../../shared/annotations";
-import { locationLabel, type Finding } from "../../shared/findings";
+import type { Finding } from "../../shared/findings";
 import { formatInt } from "../format";
+import { annotationTexts, locationLabel, useT } from "../i18n";
 import { useMarking, type Draft } from "./marking";
 
 interface FindingsCardProps {
@@ -14,25 +15,25 @@ interface FindingsCardProps {
 
 export function FindingsCard({ findings, onToggleMarking, onHover, onDelete }: FindingsCardProps) {
   const marking = useMarking();
+  const t = useT();
+  const categories = annotationTexts(t, FINDING.name).values;
   return (
-    <section className="card findings" aria-label="Markierungen">
+    <section className="card findings" aria-label={t.findings.title}>
       <header className="card__header">
-        <h2 className="card__title">Markierungen</h2>
+        <h2 className="card__title">{t.findings.title}</h2>
         <span className="card__count">{formatInt(findings.length)}</span>
         <button type="button" className={`btn btn--sm findings__toggle${marking.active ? " btn--mark" : ""}`} onClick={onToggleMarking}>
           {marking.active ? (
-            "Fertig"
+            t.common.done
           ) : (
             <>
-              <Plus aria-hidden /> Markieren
+              <Plus aria-hidden /> {t.step.mark}
             </>
           )}
         </button>
       </header>
       {findings.length === 0 ? (
-        <p className="findings__empty muted">
-          Noch keine Markierungen. Starte den Markier-Modus und hefte Anmerkungen an Screenshots, Zustandszeilen, Gedanken oder Tool-Calls.
-        </p>
+        <p className="findings__empty muted">{t.findings.empty}</p>
       ) : (
         <ol className="findings__list">
           {findings.map((f) => (
@@ -48,8 +49,8 @@ export function FindingsCard({ findings, onToggleMarking, onHover, onDelete }: F
                 <span className="mark-num">{f.number}</span>
                 <span className="finding__text">
                   <span className="finding__head">
-                    <strong>{f.title}</strong>
-                    <span className="muted">{locationLabel(f)}</span>
+                    <strong>{categories[f.category] ?? f.category}</strong>
+                    <span className="muted">{locationLabel(t, f.stepIndex, f.location)}</span>
                   </span>
                   {f.explanation && <span className="finding__explanation">{f.explanation}</span>}
                 </span>
@@ -58,8 +59,8 @@ export function FindingsCard({ findings, onToggleMarking, onHover, onDelete }: F
                 type="button"
                 className="btn btn--sm btn--icon btn--ghost finding__delete"
                 onClick={() => onDelete(f)}
-                aria-label={`Markierung ${f.number} löschen`}
-                title="Löschen"
+                aria-label={t.findings.deleteLabel(f.number)}
+                title={t.common.delete}
                 disabled={f.id.startsWith("pending-")}
               >
                 <Trash2 aria-hidden />
@@ -69,7 +70,7 @@ export function FindingsCard({ findings, onToggleMarking, onHover, onDelete }: F
         </ol>
       )}
       <footer className="card__footer">
-        Gespeichert als Span-Annotation <code>{FINDING.name}</code>, Ort in <code>metadata</code>.
+        {t.findings.storedAs(<code>{FINDING.name}</code>, <code>metadata</code>)}
       </footer>
     </section>
   );
@@ -85,6 +86,8 @@ interface FindingFormProps {
 
 /** Small form that opens where the reviewer marked something. */
 export function FindingForm({ draft, label, saving, onSave, onCancel }: FindingFormProps) {
+  const t = useT();
+  const categories = annotationTexts(t, FINDING.name).values;
   const [category, setCategory] = useState<string | null>(null);
   const [text, setText] = useState("");
   const ref = useRef<HTMLFormElement>(null);
@@ -123,7 +126,7 @@ export function FindingForm({ draft, label, saving, onSave, onCancel }: FindingF
       ref={ref}
       className="finding-form"
       style={position}
-      aria-label="Neue Markierung"
+      aria-label={t.findings.new}
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -133,10 +136,10 @@ export function FindingForm({ draft, label, saving, onSave, onCancel }: FindingF
       }}
     >
       <p className="finding-form__title">
-        <strong>Neue Markierung</strong>
+        <strong>{t.findings.new}</strong>
         <span className="muted">{label}</span>
       </p>
-      <div className="finding-form__categories" role="radiogroup" aria-label="Kategorie">
+      <div className="finding-form__categories" role="radiogroup" aria-label={t.findings.category}>
         {FINDING.values.map((v, i) => (
           <button
             key={v.label}
@@ -147,21 +150,21 @@ export function FindingForm({ draft, label, saving, onSave, onCancel }: FindingF
             onClick={() => setCategory(v.label)}
             autoFocus={i === 0}
           >
-            {v.title}
+            {categories[v.label] ?? v.label}
           </button>
         ))}
       </div>
-      <textarea className="textarea" placeholder="Kommentar (optional)" value={text} onChange={(e) => setText(e.target.value)} rows={3} />
+      <textarea className="textarea" placeholder={t.findings.commentOptional} value={text} onChange={(e) => setText(e.target.value)} rows={3} />
       <div className="finding-form__actions">
         <span className="muted finding-form__hint">
-          <kbd className="kbd">Strg</kbd>
+          <kbd className="kbd">{t.keys.ctrl}</kbd>
           <kbd className="kbd">↵</kbd>
         </span>
         <button type="button" className="btn btn--sm btn--ghost" onClick={onCancel}>
-          Abbrechen
+          {t.common.cancel}
         </button>
         <button type="submit" className="btn btn--sm btn--primary" disabled={!category || saving}>
-          Speichern
+          {t.common.save}
         </button>
       </div>
     </form>

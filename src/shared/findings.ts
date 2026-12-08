@@ -1,4 +1,4 @@
-import { FINDING, valueTitle } from "./annotations";
+import { FINDING } from "./annotations";
 import type { Annotation, RunAnnotations, Step } from "./types";
 
 /**
@@ -25,8 +25,8 @@ export interface Finding {
   number: number;
   spanId: string;
   stepIndex: number;
+  /** A FINDING value label, e.g. "wrong_action". */
   category: string;
-  title: string;
   explanation: string | null;
   location: FindingLocation;
   createdAt: string;
@@ -82,7 +82,6 @@ export function collectFindings(steps: Step[], annotations: RunAnnotations | und
         spanId: step.spanId,
         stepIndex: step.index,
         category: a.label ?? "other",
-        title: valueTitle(FINDING, a.label) ?? a.label ?? "Markierung",
         explanation: a.explanation,
         location,
         createdAt: a.createdAt,
@@ -91,23 +90,6 @@ export function collectFindings(steps: Step[], annotations: RunAnnotations | und
   }
   rows.sort((a, b) => a.stepIndex - b.stepIndex || a.createdAt.localeCompare(b.createdAt));
   return rows.map((row, i) => ({ ...row, number: i + 1 }));
-}
-
-export function locationLabel(finding: Finding): string {
-  const step = `Step ${finding.stepIndex}`;
-  const l = finding.location;
-  switch (l.kind) {
-    case "step":
-      return step;
-    case "screenshot":
-      return `${step} · Screenshot`;
-    case "thought":
-      return `${step} · Gedanke`;
-    case "state":
-      return l.lines[0] === l.lines[1] ? `${step} · Zustand · Zeile ${l.lines[0]}` : `${step} · Zustand · Zeilen ${l.lines[0]}–${l.lines[1]}`;
-    case "tool_call":
-      return l.param ? `${step} · Tool-Call · ${l.param}` : `${step} · Tool-Call · ${l.name}`;
-  }
 }
 
 export function isFinding(annotation: Annotation): boolean {

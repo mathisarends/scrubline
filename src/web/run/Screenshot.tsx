@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import type { Action } from "../../shared/types";
 import { mediaSrc } from "../api";
 import { fileName } from "../format";
+import { useT, type Messages } from "../i18n";
 import { highlightClass, MarkNumber, useMarking, type Highlight } from "./marking";
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -18,6 +19,7 @@ interface ScreenshotProps {
 }
 
 const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const mediaName = (url: string, t: Messages) => fileName(url) ?? t.screenshot.embedded;
 
 export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -26,6 +28,7 @@ export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const marking = useMarking();
+  const t = useT();
 
   const point = (event: PointerEvent) => {
     const r = frame.current!.getBoundingClientRect();
@@ -65,7 +68,7 @@ export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps
         onPointerCancel={() => setDrag(null)}
       >
         {failed ? (
-          <div className="shot__missing muted">Bild nicht erreichbar</div>
+          <div className="shot__missing muted">{t.screenshot.unavailable}</div>
         ) : (
           <img
             src={mediaSrc(url)}
@@ -82,14 +85,14 @@ export function Screenshot({ url, actions, highlights, onMark }: ScreenshotProps
       <figcaption className="shot__caption">
         <span className="shot__file mono truncate" title={url}>
           {!failed && <Check aria-hidden />}
-          {fileName(url)}
+          {mediaName(url, t)}
         </span>
         {size && (
           <span className="num muted">
             {size.w} × {size.h}
           </span>
         )}
-        <button type="button" className="btn btn--sm btn--icon" onClick={() => setOpen(true)} aria-label="Screenshot vergrößern" title="Vergrößern">
+        <button type="button" className="btn btn--sm btn--icon" onClick={() => setOpen(true)} aria-label={t.screenshot.enlargeLabel} title={t.screenshot.enlarge}>
           <Maximize2 aria-hidden />
         </button>
       </figcaption>
@@ -122,6 +125,7 @@ function Overlays({ actions, highlights, hot }: { actions: Action[]; highlights:
 
 function Lightbox({ url, actions, highlights, onClose }: ScreenshotProps & { onClose: () => void }) {
   const marking = useMarking();
+  const t = useT();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -134,18 +138,18 @@ function Lightbox({ url, actions, highlights, onClose }: ScreenshotProps & { onC
   }, [onClose]);
 
   return createPortal(
-    <div className="lightbox" role="dialog" aria-modal aria-label={fileName(url)} onClick={onClose}>
+    <div className="lightbox" role="dialog" aria-modal aria-label={mediaName(url, t)} onClick={onClose}>
       <div className="lightbox__body" onClick={(e) => e.stopPropagation()}>
         <div className="lightbox__frame">
           <img src={mediaSrc(url)} alt="" />
           <Overlays actions={actions} highlights={highlights} hot={marking.hot} />
         </div>
         <div className="lightbox__bar">
-          <span className="mono">{fileName(url)}</span>
+          <span className="mono">{mediaName(url, t)}</span>
           <a className="link-quiet" href={mediaSrc(url)} target="_blank" rel="noreferrer">
-            Original öffnen
+            {t.screenshot.openOriginal}
           </a>
-          <button type="button" className="btn btn--sm btn--icon" onClick={onClose} aria-label="Schließen" autoFocus>
+          <button type="button" className="btn btn--sm btn--icon" onClick={onClose} aria-label={t.common.close} autoFocus>
             <X aria-hidden />
           </button>
         </div>

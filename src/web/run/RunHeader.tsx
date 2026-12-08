@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { RUN_IMPRESSION, RUN_RATINGS } from "../../shared/annotations";
 import type { RunSummary } from "../../shared/summary";
 import type { Annotation, AnnotationInput } from "../../shared/types";
-import { formatDateTime, formatDuration, formatInt, formatTokens, plural } from "../format";
+import { formatDateTime, formatDuration, formatInt, formatTokens } from "../format";
+import { annotationTexts, useT } from "../i18n";
 import { OutcomeBadge, usePopover } from "../ui";
 
 interface RunReviewProps {
@@ -14,6 +15,7 @@ interface RunReviewProps {
 
 export function RunHeader({ summary, runAnnotations, onRate }: RunReviewProps) {
   const { run } = summary;
+  const t = useT();
 
   return (
     <header className="run-header">
@@ -31,12 +33,12 @@ export function RunHeader({ summary, runAnnotations, onRate }: RunReviewProps) {
         </span>
         <span>
           <ListOrdered aria-hidden />
-          <strong className="num">{formatInt(summary.steps.length)}</strong> Steps
+          <strong className="num">{formatInt(summary.steps.length)}</strong> {t.run.steps(summary.steps.length)}
         </span>
         {summary.tokens > 0 && (
           <span>
             <Coins aria-hidden />
-            <strong className="num">{formatTokens(summary.tokens)}</strong> Tokens
+            <strong className="num">{formatTokens(summary.tokens)}</strong> {t.run.tokens}
           </span>
         )}
         <span>
@@ -56,6 +58,7 @@ export function RunHeader({ summary, runAnnotations, onRate }: RunReviewProps) {
 
 function RunReview({ summary, runAnnotations, onRate }: RunReviewProps) {
   const popover = usePopover();
+  const t = useT();
   const human = (name: string) => runAnnotations.find((a) => a.name === name && a.annotatorKind === "HUMAN");
   const impression = human(RUN_IMPRESSION.name);
   const [comment, setComment] = useState(impression?.explanation ?? "");
@@ -65,16 +68,17 @@ function RunReview({ summary, runAnnotations, onRate }: RunReviewProps) {
   return (
     <div className="popover-anchor" ref={popover.ref}>
       <button type="button" className="btn btn--primary" onClick={popover.toggle} aria-expanded={popover.open}>
-        {rated ? `Bewertet · ${rated}/${RUN_RATINGS.length}` : "Run bewerten"}
+        {rated ? t.review.rated(rated, RUN_RATINGS.length) : t.review.rate}
       </button>
       {popover.open && (
-        <div className="popover run-review" role="dialog" aria-label="Run bewerten">
+        <div className="popover run-review" role="dialog" aria-label={t.review.rate}>
           {RUN_RATINGS.map((def) => {
             const current = human(def.name);
+            const texts = annotationTexts(t, def.name);
             return (
               <div key={def.name} className="run-review__row">
-                <p className="run-review__label" title={def.description}>
-                  {def.title}
+                <p className="run-review__label" title={texts.description}>
+                  {texts.title}
                 </p>
                 <div className="segmented segmented--full">
                   {def.values.map((v) => (
@@ -92,7 +96,7 @@ function RunReview({ summary, runAnnotations, onRate }: RunReviewProps) {
                         })
                       }
                     >
-                      {v.title}
+                      {texts.values[v.label] ?? v.label}
                     </button>
                   ))}
                 </div>
@@ -101,18 +105,18 @@ function RunReview({ summary, runAnnotations, onRate }: RunReviewProps) {
           })}
           <div className="run-review__row">
             <label className="run-review__label" htmlFor="run-comment">
-              Kommentar
+              {t.common.comment}
             </label>
-            <textarea id="run-comment" className="textarea" rows={3} value={comment} placeholder="Gesamteindruck, Auffälligkeiten …" onChange={(e) => setComment(e.target.value)} />
+            <textarea id="run-comment" className="textarea" rows={3} value={comment} placeholder={t.review.runPlaceholder} onChange={(e) => setComment(e.target.value)} />
             <div className="review__actions">
-              <span className="muted">{plural(summary.findingCount, "Markierung", "Markierungen")}</span>
+              <span className="muted">{t.findings.count(summary.findingCount)}</span>
               <button
                 type="button"
                 className="btn btn--sm"
                 disabled={comment.trim() === (impression?.explanation ?? "")}
                 onClick={() => onRate({ name: RUN_IMPRESSION.name, label: impression?.label ?? null, score: impression?.score ?? null, explanation: comment.trim() || null })}
               >
-                Speichern
+                {t.common.save}
               </button>
             </div>
           </div>

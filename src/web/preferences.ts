@@ -1,13 +1,22 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 /**
- * Per-viewer UI preferences (theme, collapsed sidebar, panel widths). Stored in
- * localStorage when available; everything works without it.
+ * Per-viewer UI preferences (language, theme, collapsed sidebar, panel widths).
+ * Stored in localStorage when available; everything works without it.
  */
 
 export type ThemeSetting = "dark" | "light" | "system";
+export type Locale = "en" | "de";
 
-const KEYS = { theme: "scrubline.theme", sidebar: "scrubline.sidebar-collapsed", panels: "scrubline.run-panels" } as const;
+export const DEFAULT_THEME: ThemeSetting = "dark";
+export const DEFAULT_LOCALE: Locale = "en";
+
+const KEYS = {
+  locale: "scrubline.locale",
+  theme: "scrubline.theme",
+  sidebar: "scrubline.sidebar-collapsed",
+  panels: "scrubline.run-panels",
+} as const;
 
 function read(key: string): string | null {
   try {
@@ -51,7 +60,7 @@ export function resolveTheme(setting: ThemeSetting): "dark" | "light" {
 
 export function useTheme(): [ThemeSetting, (value: ThemeSetting) => void] {
   const [raw, set] = usePreference(KEYS.theme);
-  const setting: ThemeSetting = raw === "light" || raw === "system" ? raw : "dark";
+  const setting: ThemeSetting = raw === "dark" || raw === "light" || raw === "system" ? raw : DEFAULT_THEME;
 
   useEffect(() => {
     const apply = () => {
@@ -65,6 +74,11 @@ export function useTheme(): [ThemeSetting, (value: ThemeSetting) => void] {
   }, [setting]);
 
   return [setting, set];
+}
+
+export function useLocale(): [Locale, (value: Locale) => void] {
+  const [raw, set] = usePreference(KEYS.locale);
+  return [raw === "de" || raw === "en" ? raw : DEFAULT_LOCALE, set];
 }
 
 export function useSidebarCollapsed(): [boolean, (value: boolean) => void] {

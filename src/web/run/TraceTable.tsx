@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from "react";
 import type { Run, Step } from "../../shared/types";
 import { formatDuration, formatInt, shortId } from "../format";
+import { useT } from "../i18n";
 import { KindBadge } from "../ui";
 import { actionCaption } from "./timeline";
 
@@ -15,6 +16,7 @@ interface TraceTableProps {
 
 /** Waterfall of the run's spans: the agent run, its steps (LLM) and their actions (tools). */
 export function TraceTable({ run, steps, selected, ratings, findingCounts, onSelect }: TraceTableProps) {
+  const t = useT();
   const start = Date.parse(run.startTime);
   const totalMs = Math.max(1, Date.parse(run.endTime) - start, ...steps.flatMap((s) => s.actions.map((a) => (a.endTime ? Date.parse(a.endTime) - start : 0))));
   const ticks = useMemo(() => axisTicks(totalMs / 1000), [totalMs]);
@@ -31,20 +33,20 @@ export function TraceTable({ run, steps, selected, ratings, findingCounts, onSel
     <section className="card trace" aria-label="Trace">
       <header className="card__header">
         <h2 className="card__title">Trace</h2>
-        <span className="card__count">{formatInt(spanCount)} Spans</span>
+        <span className="card__count">{t.trace.spans(spanCount)}</span>
       </header>
       <div className="trace__table" role="grid" aria-rowcount={spanCount}>
         <div className="trace__row trace__row--head" role="row">
-          <span role="columnheader">Span</span>
+          <span role="columnheader">{t.trace.span}</span>
           <span role="columnheader" className="trace__axis">
-            {ticks.map((t) => (
-              <span key={t} className="trace__tick num" style={{ left: `${((t * 1000) / totalMs) * 100}%` }}>
-                {t === 0 ? "0 s" : formatInt(t)}
+            {ticks.map((tick) => (
+              <span key={tick} className="trace__tick num" style={{ left: `${((tick * 1000) / totalMs) * 100}%` }}>
+                {tick === 0 ? "0 s" : formatInt(tick)}
               </span>
             ))}
           </span>
           <span role="columnheader" className="trace__dur">
-            Dauer
+            {t.runList.duration}
           </span>
         </div>
 
@@ -78,8 +80,8 @@ export function TraceTable({ run, steps, selected, ratings, findingCounts, onSel
               >
                 <span className="trace__name trace__name--step" role="gridcell">
                   <KindBadge kind="llm" />
-                  <strong>Step {step.index}</strong>
-                  <span className="rating-dot" data-rating={ratings.get(step.spanId)} title={ratings.get(step.spanId) ? "bewertet" : "nicht bewertet"} />
+                  <strong>{t.step.title(step.index)}</strong>
+                  <span className="rating-dot" data-rating={ratings.get(step.spanId)} title={ratings.get(step.spanId) ? t.trace.rated : t.trace.unrated} />
                   {marks > 0 && <span className="mark-num mark-num--sm">{marks}</span>}
                 </span>
                 <span className="trace__lane" role="gridcell">

@@ -1,6 +1,7 @@
 import type { FindingLocation } from "../../shared/findings";
 import type { Message, ToolCall } from "../../shared/types";
 import { formatArgValue } from "../format";
+import { useT } from "../i18n";
 import { KindBadge } from "../ui";
 import { reasoningOf, textOf } from "./history";
 import { highlightClass, MarkNumber, useMarking, type Highlight } from "./marking";
@@ -14,6 +15,7 @@ interface ResponseProps {
 /** The agent's answer in a step: its thought and the tool calls it made. */
 export function Response({ message, highlights, onMark }: ResponseProps) {
   const marking = useMarking();
+  const t = useT();
   const text = textOf(message);
   const reasoning = reasoningOf(message);
   const calls = message.toolCalls.length ? message.toolCalls : message.parts.flatMap((p) => (p.type === "tool_use" ? [p.toolCall] : []));
@@ -24,7 +26,7 @@ export function Response({ message, highlights, onMark }: ResponseProps) {
     <div className="response">
       {reasoning && (
         <details className="response__reasoning">
-          <summary>Denkprozess</summary>
+          <summary>{t.context.reasoning}</summary>
           <p>{reasoning}</p>
         </details>
       )}
@@ -46,13 +48,13 @@ export function Response({ message, highlights, onMark }: ResponseProps) {
       )}
       {calls.length > 0 && (
         <div className="toolcalls">
-          <span className="toolcalls__label">{calls.length === 1 ? "Tool-Call" : `${calls.length} Tool-Calls`}</span>
+          <span className="toolcalls__label">{t.context.toolCalls(calls.length)}</span>
           {calls.map((call, i) => (
             <ToolCallRow key={call.id ?? i} call={call} index={i} highlights={highlights} onMark={onMark} />
           ))}
         </div>
       )}
-      {!text && calls.length === 0 && !reasoning && <p className="muted">Leere Antwort.</p>}
+      {!text && calls.length === 0 && !reasoning && <p className="muted">{t.context.emptyResponse}</p>}
     </div>
   );
 }

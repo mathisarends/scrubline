@@ -2,7 +2,8 @@ import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type Ref, type RefObject } from "react";
 import type { Action, Run, Step } from "../../shared/types";
 import { mediaSrc } from "../api";
-import { formatClock, stripScheme } from "../format";
+import { formatClock, formatNumber, stripScheme } from "../format";
+import { useT } from "../i18n";
 import { actionAt, actionCaption, displaySegments, segmentAt, stepScreenshot, stepTimings, timeOrigin } from "./timeline";
 
 export interface PlayerHandle {
@@ -26,6 +27,7 @@ interface PlayerProps {
 }
 
 export function Player({ run, steps, selected, marked, onSelect, handle }: PlayerProps) {
+  const t = useT();
   const origin = timeOrigin(run);
   const timings = useMemo(() => stepTimings(steps, origin), [steps, origin]);
   const runSeconds = Math.max(0, (Date.parse(run.endTime) - origin) / 1000);
@@ -60,18 +62,18 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
    * drag would freeze the picture. Only the latest position is kept and sought
    * once the video is ready.
    */
-  const seekVideo = useCallback((t: number) => {
+  const seekVideo = useCallback((at: number) => {
     const v = video.current;
     if (!v) return;
-    if (v.seeking) queuedSeek.current = t;
-    else v.currentTime = t;
+    if (v.seeking) queuedSeek.current = at;
+    else v.currentTime = at;
   }, []);
 
   const seek = useCallback(
     (seconds: number) => {
-      const t = Math.min(Math.max(0, seconds), total);
-      setTime(t);
-      seekVideo(t);
+      const at = Math.min(Math.max(0, seconds), total);
+      setTime(at);
+      seekVideo(at);
     },
     [total, seekVideo],
   );
@@ -115,13 +117,13 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
     const tick = () => {
       const v = video.current;
       if (!v) return;
-      const t = v.currentTime;
-      setTime(t);
-      if (stopAt.current !== null && t >= stopAt.current) {
+      const at = v.currentTime;
+      setTime(at);
+      if (stopAt.current !== null && at >= stopAt.current) {
         v.pause();
         stopAt.current = null;
       }
-      const index = segmentAt(segments, t) + 1;
+      const index = segmentAt(segments, at) + 1;
       if (index !== selected) {
         playbackSelection.current = index;
         onSelect(index, true);
@@ -171,10 +173,10 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
     const rect = track.current!.getBoundingClientRect();
     return Math.min(Math.max(0, (clientX - rect.left) / rect.width), 1) * total;
   };
-  const scrubTo = (t: number) => {
-    const index = segmentAt(segments, t) + 1;
+  const scrubTo = (at: number) => {
+    const index = segmentAt(segments, at) + 1;
     if (hasVideo) {
-      seek(t);
+      seek(at);
       if (index !== selected || queuedIndex.current !== null) queueSelection(index);
     } else if (index !== selected) onSelect(index, false);
   };
@@ -255,14 +257,14 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
           ) : still ? (
             <img
               src={mediaSrc(still)}
-              alt={`Screenshot aus Step ${shown}`}
+              alt={t.player.screenshotAlt(shown)}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 if (img.naturalWidth && img.naturalHeight) setAspect(img.naturalWidth / img.naturalHeight);
               }}
             />
           ) : (
-            <div className="player__empty muted">Keine Aufnahme und kein Screenshot für diesen Step.</div>
+            <div className="player__empty muted">{t.player.empty}</div>
           )}
           {action?.target && <TargetMarker action={action} />}
         </div>
@@ -270,7 +272,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
 
       <div className="player__controls">
         {hasVideo && (
-          <button type="button" className="player__play" onClick={toggle} aria-label={playing ? "Pause" : "Abspielen"} title={playing ? "Pause (Leertaste)" : "Abspielen (Leertaste)"}>
+          <button type="button" className="player__play" onClick={toggle} aria-label={playing ? t.player.pause : t.player.play} title={`${playing ? t.player.pause : t.player.play} (${t.keys.space})`}>
             {playing ? <Pause aria-hidden /> : <Play aria-hidden />}
           </button>
         )}
@@ -280,19 +282,19 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
           </span>
         )}
         <span className="player__step num muted">
-          Step {shown} von {steps.length}
+          {t.player.stepOf(shown, steps.length)}
           {timing && ` · ${formatClock(timing.start)} – ${formatClock(timing.end)}`}
         </span>
         <div className="player__buttons">
-          <button type="button" className="btn btn--sm btn--icon" disabled={selected <= 1} onClick={() => onSelect(selected - 1, false)} aria-label="Vorheriger Step" title="Vorheriger Step (↑)">
+          <button type="button" className="btn btn--sm btn--icon" disabled={selected <= 1} onClick={() => onSelect(selected - 1, false)} aria-label={t.player.previousStep} title={`${t.player.previousStep} (↑)`}>
             <ChevronLeft aria-hidden />
           </button>
-          <button type="button" className="btn btn--sm btn--icon" disabled={selected >= steps.length} onClick={() => onSelect(selected + 1, false)} aria-label="Nächster Step" title="Nächster Step (↓)">
+          <button type="button" className="btn btn--sm btn--icon" disabled={selected >= steps.length} onClick={() => onSelect(selected + 1, false)} aria-label={t.player.nextStep} title={`${t.player.nextStep} (↓)`}>
             <ChevronRight aria-hidden />
           </button>
           {hasVideo && (
-            <button type="button" className="btn btn--sm player__speed num" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)} title="Wiedergabegeschwindigkeit">
-              {String(speed).replace(".", ",")}×
+            <button type="button" className="btn btn--sm player__speed num" onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!)} title={t.player.speed}>
+              {formatNumber(speed)}×
             </button>
           )}
         </div>
@@ -304,11 +306,11 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
           className={`track${hasVideo ? " track--video" : ""}${scrubbing ? " is-scrubbing" : ""}`}
           role="slider"
           tabIndex={hasVideo ? 0 : -1}
-          aria-label="Zeitleiste"
+          aria-label={t.player.timeline}
           aria-valuemin={0}
           aria-valuemax={Math.round(total * 10) / 10}
           aria-valuenow={Math.round(clock * 10) / 10}
-          aria-valuetext={`${formatClock(clock)}, Step ${shown}`}
+          aria-valuetext={`${formatClock(clock)}, ${t.step.title(shown)}`}
           onPointerDown={startScrub}
           onPointerMove={(e) => {
             if (scrub.current) scrubTo(timeAt(e.clientX));
@@ -328,7 +330,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
               style={{ left: `${(s.start / total) * 100}%`, width: `${((s.end - s.start) / total) * 100}%` }}
             >
               <span className="track__num">{i + 1}</span>
-              {marked.has(i + 1) && <span className="track__mark" title="Markierungen in diesem Step" />}
+              {marked.has(i + 1) && <span className="track__mark" title={t.player.marked} />}
             </div>
           ))}
           {hasVideo && hover !== null && !scrubbing && <div className="track__ghost" style={{ left: `${(hover / total) * 100}%` }} aria-hidden />}
@@ -339,7 +341,7 @@ export function Player({ run, steps, selected, marked, onSelect, handle }: Playe
           )}
           {hasVideo && bubble !== null && (
             <span className="track__bubble num" style={{ left: `clamp(48px, ${(bubble / total) * 100}%, calc(100% - 48px))` }} aria-hidden>
-              {formatClock(bubble)} · Step {segmentAt(segments, bubble) + 1}
+              {formatClock(bubble)} · {t.step.title(segmentAt(segments, bubble) + 1)}
             </span>
           )}
         </div>

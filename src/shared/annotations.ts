@@ -1,13 +1,13 @@
 /**
  * Fixed annotation names. They are registered as Phoenix annotation configs at
- * server start so that human scores stay comparable across runs and exports. Labels are stable English slugs (what agents and exports
- * read); `title` is what the UI shows. Changing a name starts a new series.
+ * server start so that human scores stay comparable across runs and exports.
+ * Labels are stable English slugs (what agents and exports read); the UI shows
+ * translated titles for them (web/i18n.tsx). Changing a name starts a new series.
  */
 
 export interface AnnotationValue {
   label: string;
   score: number | null;
-  title: string;
 }
 
 export interface AnnotationDefinition {
@@ -18,7 +18,7 @@ export interface AnnotationDefinition {
    * "flag": a state the UI toggles (archived), written through its own endpoint.
    */
   kind: "rating" | "finding" | "flag";
-  title: string;
+  /** Registered with the Phoenix annotation config. */
   description: string;
   optimization: "MAXIMIZE" | "NONE";
   values: AnnotationValue[];
@@ -28,13 +28,12 @@ export const STEP_PLAUSIBILITY: AnnotationDefinition = {
   name: "step_plausibility",
   level: "step",
   kind: "rating",
-  title: "Plausibilität",
-  description: "Ist die Antwort plausibel – gegeben den Kontext und die Screenshots, die der Agent in diesem Step gesehen hat?",
+  description: "Is the response plausible, given the context and screenshots the agent saw in this step?",
   optimization: "MAXIMIZE",
   values: [
-    { label: "plausible", score: 1, title: "Plausibel" },
-    { label: "questionable", score: 0.5, title: "Fragwürdig" },
-    { label: "implausible", score: 0, title: "Unplausibel" },
+    { label: "plausible", score: 1 },
+    { label: "questionable", score: 0.5 },
+    { label: "implausible", score: 0 },
   ],
 };
 
@@ -42,13 +41,12 @@ export const RUN_TASK_COMPLETED: AnnotationDefinition = {
   name: "run_task_completed",
   level: "run",
   kind: "rating",
-  title: "Aufgabe erfüllt",
-  description: "Hat der Run die Aufgabe erreicht?",
+  description: "Did the run achieve its task?",
   optimization: "MAXIMIZE",
   values: [
-    { label: "yes", score: 1, title: "Ja" },
-    { label: "partially", score: 0.5, title: "Teilweise" },
-    { label: "no", score: 0, title: "Nein" },
+    { label: "yes", score: 1 },
+    { label: "partially", score: 0.5 },
+    { label: "no", score: 0 },
   ],
 };
 
@@ -56,13 +54,12 @@ export const RUN_IMPRESSION: AnnotationDefinition = {
   name: "run_impression",
   level: "run",
   kind: "rating",
-  title: "Gesamteindruck",
-  description: "Wie gut hat sich der Agent über den ganzen Run verhalten (Weg, Effizienz, Persona)?",
+  description: "How well did the agent behave across the whole run (path, efficiency, persona)?",
   optimization: "MAXIMIZE",
   values: [
-    { label: "good", score: 1, title: "Gut" },
-    { label: "mixed", score: 0.5, title: "Gemischt" },
-    { label: "poor", score: 0, title: "Schlecht" },
+    { label: "good", score: 1 },
+    { label: "mixed", score: 0.5 },
+    { label: "poor", score: 0 },
   ],
 };
 
@@ -71,33 +68,31 @@ export const FINDING: AnnotationDefinition = {
   name: "finding",
   level: "step",
   kind: "finding",
-  title: "Markierung",
-  description: "Eine konkrete Stelle in einem Step, die auffällt. Der Ort steht in den Metadaten der Annotation.",
+  description: "A concrete place in a step that stands out. The location is in the annotation metadata.",
   optimization: "NONE",
   values: [
-    { label: "element_missed", score: null, title: "Element übersehen" },
-    { label: "unnecessary_step", score: null, title: "Unnötiger Schritt" },
-    { label: "unclear_context", score: null, title: "Kontext unklar" },
-    { label: "wrong_action", score: null, title: "Falsche Aktion" },
-    { label: "wrong_assumption", score: null, title: "Falsche Annahme" },
-    { label: "other", score: null, title: "Sonstiges" },
+    { label: "element_missed", score: null },
+    { label: "unnecessary_step", score: null },
+    { label: "unclear_context", score: null },
+    { label: "wrong_action", score: null },
+    { label: "wrong_assumption", score: null },
+    { label: "other", score: null },
   ],
 };
 
 /**
- * Archived runs are kept and listed under "Archiv". Un-archiving overwrites the
+ * Archived runs are kept and listed under "Archive". Un-archiving overwrites the
  * label with "active", so the state is always the run's single row.
  */
 export const RUN_ARCHIVED: AnnotationDefinition = {
   name: "run_archived",
   level: "run",
   kind: "flag",
-  title: "Archiviert",
-  description: "Run im Archiv behalten.",
+  description: "Keeps the run in the archive.",
   optimization: "NONE",
   values: [
-    { label: "archived", score: 1, title: "Archiviert" },
-    { label: "active", score: 0, title: "Nicht archiviert" },
+    { label: "archived", score: 1 },
+    { label: "active", score: 0 },
   ],
 };
 
@@ -113,8 +108,4 @@ export const ANNOTATION_DEFINITIONS: AnnotationDefinition[] = [STEP_PLAUSIBILITY
 
 export function findDefinition(name: string): AnnotationDefinition | undefined {
   return ANNOTATION_DEFINITIONS.find((d) => d.name === name);
-}
-
-export function valueTitle(definition: AnnotationDefinition, label: string | null | undefined): string | undefined {
-  return definition.values.find((v) => v.label === label)?.title;
 }

@@ -1,11 +1,12 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { STEP_PLAUSIBILITY } from "../../shared/annotations";
-import { collectFindings, locationLabel, type Finding } from "../../shared/findings";
+import { FINDING, STEP_PLAUSIBILITY } from "../../shared/annotations";
+import { collectFindings, type Finding } from "../../shared/findings";
 import { digestSteps, summarizeRun } from "../../shared/summary";
 import type { AnnotationInput, RunAnnotations } from "../../shared/types";
 import { useAnnotateRun, useAnnotateStep, useAnnotations, useCreateFinding, useDeleteFinding, useRun, useRuns, useSteps } from "../api";
 import { shortId } from "../format";
+import { locationLabel, useT, valueTitle } from "../i18n";
 import { usePanelWidths } from "../preferences";
 import { Link, navigate, useLocation } from "../router";
 import { FindingForm, FindingsCard } from "../run/Findings";
@@ -32,6 +33,7 @@ export function RunPage({ project, traceId }: { project: string; traceId: string
   const steps = useSteps(project, traceId);
   const annotations = useAnnotations(project, traceId, steps.data);
   const runs = useRuns(project);
+  const t = useT();
 
   // Older and newer run, by start time.
   const position = runs.data?.findIndex((r) => r.traceId === traceId) ?? -1;
@@ -42,7 +44,7 @@ export function RunPage({ project, traceId }: { project: string; traceId: string
     <>
       <Link to={projectPath(project)}>{project}</Link>
       <span className="breadcrumb__sep">/</span>
-      <Link to={projectPath(project)}>Runs</Link>
+      <Link to={projectPath(project)}>{t.shell.runs}</Link>
       <span className="breadcrumb__sep">/</span>
       <span className="breadcrumb__current mono">{shortId(traceId)}</span>
     </>
@@ -50,10 +52,10 @@ export function RunPage({ project, traceId }: { project: string; traceId: string
   const actions = (
     <>
       <button type="button" className="btn btn--sm" disabled={!older} onClick={() => older && navigate(runPath(project, older.traceId))}>
-        <ArrowLeft aria-hidden /> Vorheriger Run
+        <ArrowLeft aria-hidden /> {t.run.previous}
       </button>
       <button type="button" className="btn btn--sm" disabled={!newer} onClick={() => newer && navigate(runPath(project, newer.traceId))}>
-        Nächster Run <ArrowRight aria-hidden />
+        {t.run.next} <ArrowRight aria-hidden />
       </button>
     </>
   );
@@ -61,11 +63,11 @@ export function RunPage({ project, traceId }: { project: string; traceId: string
   let body;
   if (run.error || steps.error) {
     const error = run.error ?? steps.error!;
-    body = <ErrorState title={error.message.includes("not found") ? "Run nicht gefunden" : "Run konnte nicht geladen werden"} message={error.message} />;
+    body = <ErrorState title={error.message.includes("not found") ? t.run.notFound : t.run.loadFailed} message={error.message} />;
   } else if (!run.data || !steps.data) {
-    body = <Loading label="Run wird geladen …" />;
+    body = <Loading label={t.run.loading} />;
   } else if (steps.data.length === 0) {
-    body = <ErrorState title="Dieser Run hat keine Steps" message="Im Trace gibt es keine LLM-Spans." />;
+    body = <ErrorState title={t.run.noSteps} message={t.run.noStepsDetail} />;
   } else {
     body = <RunView key={traceId} project={project} traceId={traceId} run={run.data} steps={steps.data} annotations={annotations.data} />;
   }
@@ -87,6 +89,7 @@ type RunViewProps = {
 
 function RunView({ project, traceId, run, steps, annotations }: RunViewProps) {
   const { pathname, search } = useLocation();
+  const t = useT();
   const requested = Number(search.get("step"));
   const selected = Number.isInteger(requested) && requested >= 1 && requested <= steps.length ? requested : 1;
   const step = steps[selected - 1]!;
@@ -202,9 +205,7 @@ function RunView({ project, traceId, run, steps, annotations }: RunViewProps) {
   }, [selected, selectStep, toggleMarking, markingActive, rateStep, draft]);
 
   const stepAnnotations = data.steps[step.spanId] ?? [];
-  const draftLabel = draft
-    ? locationLabel({ id: "", number: 0, spanId: draft.spanId, stepIndex: draft.stepIndex, category: "", title: "", explanation: null, location: draft.location, createdAt: "" })
-    : "";
+  const draftLabel = draft ? locationLabel(t, draft.stepIndex, draft.location) : "";
 
   return (
     <MarkingContext.Provider value={marking}>
@@ -218,12 +219,12 @@ function RunView({ project, traceId, run, steps, annotations }: RunViewProps) {
               onToggleMarking={toggleMarking}
               onHover={setHot}
               onDelete={(f) => {
-                if (window.confirm(`Markierung ${f.number} „${f.title}“ löschen?`)) deleteFinding.mutate(f.id);
+                if (window.confirm(t.findings.confirmDelete(f.number, valueTitle(t, FINDING.name, f.category) ?? f.category))) deleteFinding.mutate(f.id);
               }}
             />
           </div>
           <ResizeHandle
-            label="Breite der Trace-Spalte"
+            label={t.run.traceWidth}
             className="resize-handle--trace"
             panel={side}
             edge="end"
@@ -236,7 +237,7 @@ function RunView({ project, traceId, run, steps, annotations }: RunViewProps) {
             <Player run={run} steps={steps} selected={selected} marked={marked} onSelect={onPlayerSelect} handle={player} />
           </div>
           <ResizeHandle
-            label="Breite der Step-Spalte"
+            label={t.run.stepWidth}
             className="resize-handle--step"
             panel={stepColumn}
             edge="start"
@@ -275,7 +276,7 @@ function RunView({ project, traceId, run, steps, annotations }: RunViewProps) {
       )}
       {(annotateStep.error || annotateRun.error || createFinding.error || deleteFinding.error) && (
         <div className="toast" role="alert">
-          Speichern fehlgeschlagen: {(annotateStep.error ?? annotateRun.error ?? createFinding.error ?? deleteFinding.error)!.message}
+          {t.common.saveFailed((annotateStep.error ?? annotateRun.error ?? createFinding.error ?? deleteFinding.error)!.message)}
         </div>
       )}
     </MarkingContext.Provider>

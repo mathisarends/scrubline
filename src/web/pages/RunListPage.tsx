@@ -2,7 +2,8 @@ import { Archive, ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import type { RunSummary } from "../../shared/summary";
 import { mediaSrc, useArchiveRun, useRunSummaries } from "../api";
-import { dayKey, formatDay, formatDuration, formatInt, formatScore, formatTimeOfDay, plural, shortId } from "../format";
+import { dayKey, formatDay, formatDuration, formatInt, formatScore, formatTimeOfDay, shortId } from "../format";
+import { useT } from "../i18n";
 import { Link, navigate, useLocation } from "../router";
 import { AppShell, projectPath } from "../shell/AppShell";
 import { ArchiveButton, ErrorState, OutcomeBadge } from "../ui";
@@ -10,24 +11,21 @@ import { ArchiveButton, ErrorState, OutcomeBadge } from "../ui";
 type StatusFilter = "all" | "success" | "failed";
 type RangeFilter = "24h" | "7d" | "30d";
 
-const RANGES: { value: RangeFilter; title: string; ms: number }[] = [
-  { value: "24h", title: "24 Std.", ms: 86_400_000 },
-  { value: "7d", title: "7 Tage", ms: 7 * 86_400_000 },
-  { value: "30d", title: "30 Tage", ms: 30 * 86_400_000 },
+const RANGES: { value: RangeFilter; ms: number }[] = [
+  { value: "24h", ms: 86_400_000 },
+  { value: "7d", ms: 7 * 86_400_000 },
+  { value: "30d", ms: 30 * 86_400_000 },
 ];
 
-const STATUSES: { value: StatusFilter; title: string }[] = [
-  { value: "all", title: "Alle" },
-  { value: "success", title: "Erfolg" },
-  { value: "failed", title: "Nicht erfolgreich" },
-];
+const STATUSES: StatusFilter[] = ["all", "success", "failed"];
 
 export const runPath = (project: string, traceId: string) => `${projectPath(project)}/runs/${encodeURIComponent(traceId)}`;
 
 export function RunListPage({ project, archive = false }: { project: string; archive?: boolean }) {
   const { pathname, search } = useLocation();
-  const status = (STATUSES.find((s) => s.value === search.get("status"))?.value ?? "all") as StatusFilter;
-  const range = (RANGES.find((r) => r.value === search.get("zeit"))?.value ?? "7d") as RangeFilter;
+  const t = useT();
+  const status = STATUSES.find((s) => s === search.get("status")) ?? "all";
+  const range = RANGES.find((r) => r.value === search.get("range"))?.value ?? "7d";
 
   // Rounded to the minute so the query key stays stable between renders.
   const since = useMemo(() => {
@@ -56,7 +54,7 @@ export function RunListPage({ project, archive = false }: { project: string; arc
     navigate(`${pathname}${query ? `?${query}` : ""}`, { replace: true });
   };
 
-  const title = archive ? "Archiv" : "Runs";
+  const title = archive ? t.shell.archive : t.shell.runs;
 
   return (
     <AppShell
@@ -73,21 +71,21 @@ export function RunListPage({ project, archive = false }: { project: string; arc
         <div className="page-header">
           <h1 className="page-title">
             {title}
-            {summaries.data && <span className="page-title__count">{plural(visible.length, "Run", "Runs")}</span>}
+            {summaries.data && <span className="page-title__count">{t.runList.count(visible.length)}</span>}
           </h1>
           <div className="page-header__filters">
-            <div className="segmented" role="group" aria-label="Ergebnis">
+            <div className="segmented" role="group" aria-label={t.runList.outcome}>
               {STATUSES.map((s) => (
-                <button key={s.value} type="button" aria-pressed={status === s.value} onClick={() => setParam("status", s.value, "all")}>
-                  {s.title}
+                <button key={s} type="button" aria-pressed={status === s} onClick={() => setParam("status", s, "all")}>
+                  {t.runList.statuses[s]}
                 </button>
               ))}
             </div>
             {!archive && (
-              <div className="segmented" role="group" aria-label="Zeitraum">
+              <div className="segmented" role="group" aria-label={t.runList.range}>
                 {RANGES.map((r) => (
-                  <button key={r.value} type="button" aria-pressed={range === r.value} onClick={() => setParam("zeit", r.value, "7d")}>
-                    {r.title}
+                  <button key={r.value} type="button" aria-pressed={range === r.value} onClick={() => setParam("range", r.value, "7d")}>
+                    {t.runList.ranges[r.value]}
                   </button>
                 ))}
               </div>
@@ -97,7 +95,7 @@ export function RunListPage({ project, archive = false }: { project: string; arc
 
         {summaries.error ? (
           <div className="card">
-            <ErrorState title="Runs konnten nicht geladen werden" message={summaries.error.message} />
+            <ErrorState title={t.runList.loadFailed} message={summaries.error.message} />
           </div>
         ) : !summaries.data ? (
           <RunListSkeleton />
@@ -106,14 +104,8 @@ export function RunListPage({ project, archive = false }: { project: string; arc
             {days.length === 0 && (
               <div className="state">
                 <div>
-                  <p className="state__title">{archive ? "Keine archivierten Runs" : "Keine Runs in diesem Zeitraum"}</p>
-                  <p className="muted">
-                    {status !== "all"
-                      ? "Der Filter blendet alle Runs aus."
-                      : archive
-                        ? "Archiviere einen Run in der Liste oder auf seiner Seite, um ihn hier zu behalten."
-                        : "Wähle einen längeren Zeitraum oder sieh im Archiv nach."}
-                  </p>
+                  <p className="state__title">{archive ? t.runList.emptyArchive : t.runList.emptyRange}</p>
+                  <p className="muted">{status !== "all" ? t.runList.filterHidesAll : archive ? t.runList.archiveHint : t.runList.rangeHint}</p>
                 </div>
               </div>
             )}
@@ -123,7 +115,7 @@ export function RunListPage({ project, archive = false }: { project: string; arc
                   {day.title}
                   <span className="muted">
                     {" · "}
-                    {plural(day.runs.length, "Run", "Runs")}, {formatInt(day.runs.filter((r) => r.outcome === "success").length)} erfolgreich
+                    {t.runList.day(day.runs.length, day.runs.filter((r) => r.outcome === "success").length)}
                   </span>
                 </h2>
                 {day.runs.map((summary) => (
@@ -138,8 +130,8 @@ export function RunListPage({ project, archive = false }: { project: string; arc
             ))}
             {!archive && (
               <div className="run-list__footer">
-                <Link to={`${projectPath(project)}/archiv`} className="link-quiet">
-                  Archivierte Runs <ArrowRight aria-hidden />
+                <Link to={`${projectPath(project)}/archive`} className="link-quiet">
+                  {t.runList.archivedRuns} <ArrowRight aria-hidden />
                 </Link>
               </div>
             )}
@@ -147,7 +139,7 @@ export function RunListPage({ project, archive = false }: { project: string; arc
         )}
         {archiveRun.error && (
           <div className="toast" role="alert">
-            Archivieren fehlgeschlagen: {archiveRun.error.message}
+            {t.archive.failed(archiveRun.error.message)}
           </div>
         )}
       </div>
@@ -171,7 +163,9 @@ function groupByDay(runs: RunSummary[]) {
 
 function RunRow({ project, summary, onArchive }: { project: string; summary: RunSummary; onArchive: (archived: boolean) => void }) {
   const { run } = summary;
-  const human = summary.human?.score != null ? formatScore(summary.human.score, 1) : summary.humanTouched ? "offen" : "–";
+  const t = useT();
+  const pending = summary.human?.score == null && summary.humanTouched;
+  const human = summary.human?.score != null ? formatScore(summary.human.score, 1) : pending ? t.runList.open : "–";
 
   // The title link stretches over the whole row; the archive button sits above it.
   return (
@@ -192,16 +186,16 @@ function RunRow({ project, summary, onArchive }: { project: string; summary: Run
           {summary.archived && (
             <span className="run-row__archived">
               <Archive aria-hidden />
-              archiviert
+              {t.archive.archived}
             </span>
           )}
         </div>
       </div>
       <dl className="run-row__stats">
-        <Stat label="Dauer" value={formatDuration(summary.durationMs)} />
-        <Stat label="Steps" value={formatInt(summary.steps.length)} />
-        <Stat label="Mensch" value={human} tone={human === "offen" ? "muted" : undefined} />
-        <Stat label="Markierungen" value={summary.findingCount ? formatInt(summary.findingCount) : "–"} tone={summary.findingCount ? "mark" : undefined} />
+        <Stat label={t.runList.duration} value={formatDuration(summary.durationMs)} />
+        <Stat label={t.runList.steps} value={formatInt(summary.steps.length)} />
+        <Stat label={t.runList.human} value={human} tone={pending ? "muted" : undefined} />
+        <Stat label={t.runList.findings} value={summary.findingCount ? formatInt(summary.findingCount) : "–"} tone={summary.findingCount ? "mark" : undefined} />
       </dl>
       <div className="run-row__end">
         <time className="run-row__time num" dateTime={run.startTime}>
@@ -224,10 +218,11 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "mu
 
 /** One segment per step, sized by duration; markings as dots, a failed ending in red. */
 function StepBar({ summary }: { summary: RunSummary }) {
+  const t = useT();
   const failed = summary.outcome !== "success";
   const last = summary.steps.length - 1;
   return (
-    <div className="stepbar" role="img" aria-label={`${summary.steps.length} Steps, ${summary.findingCount} Markierungen`}>
+    <div className="stepbar" role="img" aria-label={t.runList.stepBar(summary.steps.length, summary.findingCount)}>
       {summary.steps.map((step, i) => (
         <span
           key={step.spanId}

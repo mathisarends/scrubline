@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { STEP_PLAUSIBILITY } from "../../shared/annotations";
 import type { Annotation, AnnotationInput, Step } from "../../shared/types";
 import { formatClock, formatDuration, formatInt, formatScore, prettyJson } from "../format";
+import { annotationTexts, useT } from "../i18n";
 import { KindBadge } from "../ui";
 import { ContextView } from "./ContextView";
 import { useMarking } from "./marking";
@@ -24,6 +25,7 @@ interface StepCardProps {
 
 export function StepCard({ step, steps, timings, annotations, tab, onTab, onToggleMarking, onSelectStep, onRate }: StepCardProps) {
   const marking = useMarking();
+  const t = useT();
   const timing = timings[step.index - 1]!;
   const modelMs = (timing.llmEnd - timing.start) * 1000;
   const actionMs = Math.max(0, (timing.end - timing.llmEnd) * 1000);
@@ -31,11 +33,11 @@ export function StepCard({ step, steps, timings, annotations, tab, onTab, onTogg
   const tokens = step.tokens;
 
   return (
-    <section className="card step-card" aria-label={`Step ${step.index}`}>
+    <section className="card step-card" aria-label={t.step.title(step.index)}>
       <header className="step-card__header">
         <div className="step-card__lead">
           <KindBadge kind="llm" large />
-          <h2 className="step-card__title">Step {step.index}</h2>
+          <h2 className="step-card__title">{t.step.title(step.index)}</h2>
           <span className="muted num">
             {formatClock(timing.start)} – {formatClock(timing.end)}
           </span>
@@ -45,36 +47,30 @@ export function StepCard({ step, steps, timings, annotations, tab, onTab, onTogg
           </span>
           <span className="step-card__times num">
             <span>
-              Modell <strong>{formatDuration(modelMs)}</strong>
+              {t.step.model} <strong>{formatDuration(modelMs)}</strong>
             </span>
             <span>
-              Aktion <strong>{formatDuration(actionMs)}</strong>
+              {t.step.action} <strong>{formatDuration(actionMs)}</strong>
             </span>
           </span>
         </div>
         <div className="step-card__end">
           {tokens?.prompt !== undefined && (
-            <span className="muted num step-card__tokens" title="Prompt → Antwort">
-              {formatInt(tokens.prompt)} → {formatInt(tokens.completion ?? 0)} Tokens
+            <span className="muted num step-card__tokens" title={t.step.tokensTitle}>
+              {formatInt(tokens.prompt)} → {formatInt(tokens.completion ?? 0)} {t.run.tokens}
             </span>
           )}
-          <button type="button" className={`btn${marking.active ? " btn--mark" : ""}`} onClick={onToggleMarking} title="Markier-Modus (M)">
+          <button type="button" className={`btn${marking.active ? " btn--mark" : ""}`} onClick={onToggleMarking} title={t.step.markTitle}>
             <Pencil aria-hidden />
-            {marking.active ? "Markieren beenden" : "Markieren"}
+            {marking.active ? t.step.stopMarking : t.step.mark}
           </button>
         </div>
       </header>
 
       <div className="tabs" role="tablist">
-        {(
-          [
-            ["context", "Kontext"],
-            ["review", "Bewertung"],
-            ["attributes", "Attribute"],
-          ] as const
-        ).map(([value, title]) => (
+        {(["context", "review", "attributes"] as const).map((value) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => onTab(value)}>
-            {title}
+            {t.step.tabs[value]}
           </button>
         ))}
       </div>
@@ -83,10 +79,10 @@ export function StepCard({ step, steps, timings, annotations, tab, onTab, onTogg
         <div className="marking-banner" role="status">
           <span className="marking-banner__dot" aria-hidden />
           <p>
-            <strong>Markier-Modus.</strong> Bereich im Screenshot aufziehen, über Zeilen der Zustandsnachricht ziehen, oder Gedanke bzw. Tool-Parameter anklicken.
+            <strong>{t.step.bannerTitle}</strong> {t.step.banner}
           </p>
           <button type="button" className="btn btn--sm" onClick={onToggleMarking}>
-            Fertig
+            {t.common.done}
           </button>
         </div>
       )}
@@ -101,6 +97,8 @@ export function StepCard({ step, steps, timings, annotations, tab, onTab, onTogg
 }
 
 function StepReview({ step, annotations, onRate }: { step: Step; annotations: Annotation[]; onRate: (input: AnnotationInput) => void }) {
+  const t = useT();
+  const texts = annotationTexts(t, STEP_PLAUSIBILITY.name);
   const current = annotations.find((a) => a.name === STEP_PLAUSIBILITY.name && a.annotatorKind === "HUMAN");
   const [comment, setComment] = useState(current?.explanation ?? "");
   useEffect(() => setComment(current?.explanation ?? ""), [current?.explanation, step.spanId]);
@@ -114,13 +112,13 @@ function StepReview({ step, annotations, onRate }: { step: Step; annotations: An
   return (
     <div className="review">
       <div className="review__block">
-        <p className="review__title">{STEP_PLAUSIBILITY.title}</p>
-        <p className="muted review__hint">{STEP_PLAUSIBILITY.description}</p>
+        <p className="review__title">{texts.title}</p>
+        <p className="muted review__hint">{texts.description}</p>
         <div className="choice-row">
           {STEP_PLAUSIBILITY.values.map((v, i) => (
             <button key={v.label} type="button" className="choice" data-rating={v.label} aria-pressed={current?.label === v.label} onClick={() => save(v.label, comment)}>
               <span className="rating-dot" data-rating={v.label} />
-              {v.title}
+              {texts.values[v.label]}
               <kbd className="kbd">{i + 1}</kbd>
             </button>
           ))}
@@ -128,24 +126,24 @@ function StepReview({ step, annotations, onRate }: { step: Step; annotations: An
       </div>
       <div className="review__block">
         <label className="field-label" htmlFor={`comment-${step.spanId}`}>
-          Kommentar
+          {t.common.comment}
         </label>
         <textarea
           id={`comment-${step.spanId}`}
           className="textarea"
           value={comment}
-          placeholder="Warum ist der Step (un)plausibel?"
+          placeholder={t.review.stepPlaceholder}
           onChange={(e) => setComment(e.target.value)}
         />
         <div className="review__actions">
           <button type="button" className="btn btn--sm" disabled={comment === (current?.explanation ?? "")} onClick={() => save(current?.label ?? null, comment)}>
-            Kommentar speichern
+            {t.review.saveComment}
           </button>
         </div>
       </div>
       {others.length > 0 && (
         <div className="review__block">
-          <p className="review__title">Automatische Bewertungen</p>
+          <p className="review__title">{t.review.automated}</p>
           <ul className="auto-annotations">
             {others.map((a) => (
               <li key={a.id}>

@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="de" data-theme="dark">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>scrubline</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23111316'/%3E%3Cpath d='M3 8h5' stroke='%235b95ff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M11 3v10' stroke='%23eceef1' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E" />
     <script>
-      // Apply the stored theme before the first paint (dark is the default).
+      // Apply the stored theme and language before the first paint (dark and English are the defaults).
       try {
+        if (localStorage.getItem("scrubline.locale") === "de") document.documentElement.lang = "de";
         var t = localStorage.getItem("scrubline.theme");
         if (t === "system") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
         if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;

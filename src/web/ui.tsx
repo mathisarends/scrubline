@@ -1,27 +1,28 @@
 import { Archive, ArchiveRestore, Check, CircleAlert, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RunOutcome } from "../shared/summary";
+import { useT } from "./i18n";
 
-export const OUTCOME_TITLES: Record<RunOutcome, string> = { success: "Erfolg", wrong: "Falsch", aborted: "Abbruch" };
 const OUTCOME_TONES: Record<RunOutcome, string> = { success: "success", wrong: "danger", aborted: "warning" };
 
 export function OutcomeBadge({ outcome, icon = false, large = false }: { outcome: RunOutcome; icon?: boolean; large?: boolean }) {
+  const t = useT();
   const Icon = outcome === "success" ? Check : outcome === "wrong" ? X : CircleAlert;
   return (
     <span className={`badge badge--${OUTCOME_TONES[outcome]}${large ? " badge--lg" : ""}`}>
       {icon && <Icon aria-hidden />}
-      {OUTCOME_TITLES[outcome]}
+      {t.outcome[outcome]}
     </span>
   );
 }
 
 export type SpanKind = "agent" | "llm" | "tool";
 const KIND_LETTERS: Record<SpanKind, string> = { agent: "A", llm: "L", tool: "T" };
-const KIND_TITLES: Record<SpanKind, string> = { agent: "Agent-Span", llm: "LLM-Span", tool: "Tool-Span" };
 
 export function KindBadge({ kind, large = false }: { kind: SpanKind; large?: boolean }) {
+  const t = useT();
   return (
-    <span className={`kind kind--${kind}${large ? " kind--lg" : ""}`} title={KIND_TITLES[kind]}>
+    <span className={`kind kind--${kind}${large ? " kind--lg" : ""}`} title={t.spanKind[kind]}>
       {KIND_LETTERS[kind]}
     </span>
   );
@@ -36,11 +37,12 @@ export function Logo() {
   );
 }
 
-export function Loading({ label = "Lädt …" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+  const t = useT();
   return (
     <div className="state" role="status">
       <div className="spinner" />
-      <span>{label}</span>
+      <span>{label ?? t.common.loading}</span>
     </div>
   );
 }
@@ -92,8 +94,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 /** Archive toggle in a run list row. */
 export function ArchiveButton({ archived, onToggle }: { archived: boolean; onToggle: () => void }) {
+  const t = useT();
   const Icon = archived ? ArchiveRestore : Archive;
-  const action = archived ? "Aus dem Archiv nehmen" : "Archivieren";
+  const action = archived ? t.archive.restore : t.archive.archive;
   return (
     <button type="button" className="btn btn--sm btn--icon btn--ghost archive-button" aria-pressed={archived} aria-label={action} title={action} onClick={onToggle}>
       <Icon aria-hidden />

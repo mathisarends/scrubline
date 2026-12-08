@@ -30,20 +30,22 @@ The demo is a shop agent. The main run ("Günstigsten 27-Zoll-Monitor in den War
 
 ## The UI
 
-**Runs** (`/projects/:project`): runs grouped by day, filterable by outcome (Alle / Erfolg / Nicht erfolgreich) and time range (24 Std. / 7 Tage / 30 Tage). Each row shows the last screenshot, the outcome, one bar segment per step (sized by duration, markings as dots, a failed ending in red), the trace id with an "archiviert" tag, duration, step count, human verdict ("offen" once someone started reviewing) and the number of markings. Hovering a row swaps its time for an archive button.
+The interface is in English by default and also available in German (*Settings → Language*). Run content (tasks, thoughts, page text) is shown as recorded.
 
-**Archiv** (`/projects/:project/archiv`): only the archived runs, of any age. Archived runs stay in the run list too; archiving marks a run as worth keeping, it does not hide it. Taking a run out of the archive removes it from this list right away.
+**Runs** (`/projects/:project`): runs grouped by day, filterable by outcome (All / Success / Failed) and time range (24 h / 7 days / 30 days). Each row shows the last screenshot, the outcome, one bar segment per step (sized by duration, findings as dots, a failed ending in red), the trace id with an "archived" tag, duration, step count, human verdict ("open" once someone started reviewing) and the number of findings. Hovering a row swaps its time for an archive button.
+
+**Archive** (`/projects/:project/archive`): only the archived runs, of any age. Archived runs stay in the run list too; archiving marks a run as worth keeping, it does not hide it. Taking a run out of the archive removes it from this list right away.
 
 **Run page** (`/projects/:project/runs/:traceId?step=4`):
 
-- **Header:** outcome, title, "Run bewerten" (task completed, overall impression, comment), duration, steps, tokens and start time. Archiving happens in the run list.
-- **Trace:** the waterfall of run → steps (LLM) → actions (tools), with each step's rating and marking count. Click a row to select the step.
+- **Header:** outcome, title, "Rate run" (task completed, overall impression, comment), duration, steps, tokens and start time. Archiving happens in the run list.
+- **Trace:** the waterfall of run → steps (LLM) → actions (tools), with each step's rating and finding count. Click a row to select the step.
 - **Player:** the screencast with the page URL, a ring and tooltip on the element the current action targets, and a timeline with one segment per step. Drag the playhead (or anywhere on the timeline) to scrub; a bubble shows time and step, and the step selection follows. Playback pauses while scrubbing and resumes afterwards. Runs without a video show the step's screenshot instead.
-- **Step card:** model and action time, tokens, and three tabs. *Kontext* shows everything the agent saw in this step, grouped per earlier step: screenshot (with the action target), browser state, and the answer with its tool calls. *Bewertung* holds the plausibility rating and comment. *Attribute* lists the raw span attributes.
+- **Step card:** model and action time, tokens, and three tabs. *Context* shows everything the agent saw in this step, grouped per earlier step: screenshot (with the action target), browser state, and the answer with its tool calls. *Review* holds the plausibility rating and comment. *Attributes* lists the raw span attributes.
 - **Layout:** three columns (trace | player | step card) from 1360 px of page width, two (trace | player above step card) from 900 px, one below. Collapsing the sidebar counts. The trace and step columns can be resized by dragging the gutter next to them, or with the arrow keys once it is focused; double-click resets. Widths are kept per browser.
-- **Markierungen:** in marking mode, drag a rectangle on a screenshot, drag over lines of a state message, or click a thought, a tool call or one of its parameters, pick a category and add a comment. Markings are numbered and highlighted in place; hovering one in the list highlights it in the context.
+- **Findings:** in marking mode, drag a rectangle on a screenshot, drag over lines of a state message, or click a thought, a tool call or one of its parameters, pick a category and add a comment. Findings are numbered and highlighted in place; hovering one in the list highlights it in the context.
 
-**Einstellungen** (`/projects/:project/einstellungen`, bottom of the sidebar): color scheme (Dunkel / Hell / System, with live previews), run view (reset the dragged column widths, collapse the sidebar), all keyboard shortcuts, the annotation schema scrubline writes to Phoenix, and the connection status. Appearance and layout are stored per browser.
+**Settings** (`/projects/:project/settings`, bottom of the sidebar): language (English / Deutsch) and theme (System / Light / Dark), run view (column widths, collapsed sidebar), all keyboard shortcuts, and the connection status. A changed setting shows a reset button next to its name. Everything here is stored per browser.
 
 | Key | Action |
 | --- | --- |
@@ -59,9 +61,9 @@ The demo is a shop agent. The main run ("Günstigsten 27-Zoll-Monitor in den War
 
 | Badge | Rule |
 | --- | --- |
-| Abbruch | the root span has status ERROR, or the agent never called `done` with `success: true` |
-| Falsch | the agent claims success, but the human verdict (`run_task_completed` below 0.75) disagrees |
-| Erfolg | everything else |
+| Aborted | the root span has status ERROR, or the agent never called `done` with `success: true` |
+| Wrong | the agent claims success, but the human verdict (`run_task_completed` below 0.75) disagrees |
+| Success | everything else |
 
 The logic lives in `src/shared/summary.ts` and is shared by the server (run list) and the browser (run page).
 
@@ -150,7 +152,9 @@ Automated evaluations (for example an LLM judge writing `task_success`, as the d
 
 ## Design tokens
 
-`src/web/styles/tokens.css` has three layers: primitives (`--p-*`, the raw palette), semantic tokens (surfaces, text, borders, outcomes, markings, span kinds, timelines) and scales (spacing, radius, type, motion). Components use only semantic tokens and scales. Dark is the default; the light theme redefines the semantic layer only. The theme (Dunkel / Hell / System) is set under *Einstellungen* and kept in `localStorage`. An element with `class="theme-scope" data-theme="light"` (or `dark`) renders its content in that theme regardless of the page; the settings previews use it.
+`src/web/styles/tokens.css` has three layers: primitives (`--p-*`, the raw palette), semantic tokens (surfaces, text, borders, outcomes, markings, span kinds, timelines) and scales (spacing, radius, type, motion). Components use only semantic tokens and scales. Dark is the default; the light theme redefines the semantic layer only. The theme (System / Light / Dark) is set under *Settings* and kept in `localStorage`.
+
+UI texts live in `src/web/i18n.tsx`: an English catalog (the default) and a German one of the same shape, so a missing translation is a type error. Number and date formatting follows the chosen language (`src/web/format.ts`). Annotation labels stay English slugs in Phoenix; only their titles are translated.
 
 ## Configuration
 

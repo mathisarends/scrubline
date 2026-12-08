@@ -1,6 +1,7 @@
 import { Archive, Check, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, SlidersHorizontal, SquarePlay } from "lucide-react";
 import type { ReactNode } from "react";
 import { useHealth, useProjects } from "../api";
+import { useT } from "../i18n";
 import { useSidebarCollapsed, useTheme } from "../preferences";
 import { Link, navigate, useLocation } from "../router";
 import { Logo, usePopover } from "../ui";
@@ -9,6 +10,7 @@ export const projectPath = (project: string) => `/projects/${encodeURIComponent(
 
 export function AppShell({ project, breadcrumb, actions, children }: { project: string; breadcrumb: ReactNode; actions?: ReactNode; children: ReactNode }) {
   const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const t = useT();
   useTheme();
 
   return (
@@ -16,7 +18,7 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
       <Sidebar project={project} collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
       <div className="shell__main">
         <header className="topbar">
-          <nav className="breadcrumb" aria-label="Pfad">
+          <nav className="breadcrumb" aria-label={t.shell.breadcrumb}>
             {breadcrumb}
           </nav>
           {actions && <div className="topbar__actions">{actions}</div>}
@@ -29,11 +31,13 @@ export function AppShell({ project, breadcrumb, actions, children }: { project: 
 
 function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed: boolean; onToggle: () => void }) {
   const { pathname } = useLocation();
+  const t = useT();
   const base = projectPath(project);
-  const section = pathname.startsWith(`${base}/archiv`) ? "archive" : pathname.startsWith(`${base}/einstellungen`) ? "settings" : "runs";
+  const section = pathname.startsWith(`${base}/archive`) ? "archive" : pathname.startsWith(`${base}/settings`) ? "settings" : "runs";
+  const toggle = collapsed ? t.shell.expand : t.shell.collapse;
 
   return (
-    <aside className="sidebar" aria-label="Navigation">
+    <aside className="sidebar" aria-label={t.shell.navigation}>
       <div className="sidebar__brand">
         <Logo />
         <span className="sidebar__label">scrubline</span>
@@ -42,25 +46,25 @@ function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed:
       <ProjectSwitcher project={project} />
 
       <nav className="sidebar__nav">
-        <Link to={base} className="nav-item" aria-current={section === "runs" ? "page" : undefined} title="Runs">
+        <Link to={base} className="nav-item" aria-current={section === "runs" ? "page" : undefined} title={t.shell.runs}>
           <SquarePlay aria-hidden />
-          <span className="sidebar__label">Runs</span>
+          <span className="sidebar__label">{t.shell.runs}</span>
         </Link>
-        <Link to={`${base}/archiv`} className="nav-item" aria-current={section === "archive" ? "page" : undefined} title="Archiv">
+        <Link to={`${base}/archive`} className="nav-item" aria-current={section === "archive" ? "page" : undefined} title={t.shell.archive}>
           <Archive aria-hidden />
-          <span className="sidebar__label">Archiv</span>
+          <span className="sidebar__label">{t.shell.archive}</span>
         </Link>
       </nav>
 
       <div className="sidebar__footer">
-        <Link to={`${base}/einstellungen`} className="nav-item" aria-current={section === "settings" ? "page" : undefined} title="Einstellungen">
+        <Link to={`${base}/settings`} className="nav-item" aria-current={section === "settings" ? "page" : undefined} title={t.shell.settings}>
           <SlidersHorizontal aria-hidden />
-          <span className="sidebar__label">Einstellungen</span>
+          <span className="sidebar__label">{t.shell.settings}</span>
         </Link>
         <HealthIndicator />
-        <button type="button" className="nav-item sidebar__collapse" onClick={onToggle} title={collapsed ? "Ausklappen" : "Einklappen"}>
+        <button type="button" className="nav-item sidebar__collapse" onClick={onToggle} title={toggle}>
           {collapsed ? <PanelLeftOpen aria-hidden /> : <PanelLeftClose aria-hidden />}
-          <span className="sidebar__label">{collapsed ? "Ausklappen" : "Einklappen"}</span>
+          <span className="sidebar__label">{toggle}</span>
         </button>
       </div>
     </aside>
@@ -70,25 +74,26 @@ function Sidebar({ project, collapsed, onToggle }: { project: string; collapsed:
 function ProjectSwitcher({ project }: { project: string }) {
   const projects = useProjects();
   const popover = usePopover();
+  const t = useT();
 
   return (
     <div className="popover-anchor project-switcher" ref={popover.ref}>
-      <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} title={`Projekt: ${project}`}>
+      <button type="button" className="project-card" onClick={popover.toggle} aria-expanded={popover.open} title={t.shell.projectTitle(project)}>
         <span className="project-card__avatar" aria-hidden>
           {project.charAt(0).toUpperCase()}
         </span>
         <span className="project-card__text sidebar__label">
-          <span className="project-card__caption">Projekt</span>
+          <span className="project-card__caption">{t.shell.project}</span>
           <span className="project-card__name truncate">{project}</span>
         </span>
         <ChevronsUpDown className="project-card__chevron sidebar__label" aria-hidden />
       </button>
       {popover.open && (
         <div className="popover popover--left project-menu" role="menu">
-          <p className="popover__heading">Projekte</p>
+          <p className="popover__heading">{t.shell.projects}</p>
           <div className="menu">
-            {projects.isLoading && <span className="muted">Lädt …</span>}
-            {projects.error && <span className="muted">Projekte nicht erreichbar.</span>}
+            {projects.isLoading && <span className="muted">{t.common.loading}</span>}
+            {projects.error && <span className="muted">{t.shell.projectsFailed}</span>}
             {projects.data?.map((p) => (
               <button
                 key={p.id}
@@ -116,10 +121,11 @@ function ProjectSwitcher({ project }: { project: string }) {
 
 function HealthIndicator() {
   const health = useHealth();
+  const t = useT();
   const ok = health.data?.ok === true;
   const version = health.data?.version?.split(".").slice(0, 2).join(".");
   const backend = health.data?.backend ?? "Phoenix";
-  const text = health.isLoading ? `${backend} · prüfe …` : ok ? `${backend}${version ? ` ${version}` : ""} · verbunden` : `${backend} · nicht erreichbar`;
+  const text = health.isLoading ? t.shell.checking(backend) : ok ? t.shell.connected(backend, version) : t.shell.unreachable(backend);
   const title = ok ? text : (health.data?.error ?? health.error?.message ?? text);
 
   return (
